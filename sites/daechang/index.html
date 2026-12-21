@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1240e0">
+<title>Daechang AI-Agent hub</title>
+<meta name="claude:search" content="Web app quản trị nội bộ cho một nhà máy sản xuất gối cầu, khe co giãn, tường chống ồn và lưới, chia thành phân hệ riêng cho từng phòng ban, mỗi phòng có một AI-Agent, kèm trang giới thiệu sản phẩm có yêu cầu báo giá và trợ lý hỏi đáp Jarvis trả lời bằng Claude. Người dùng chuyển giữa các phòng bằng thanh bên, thanh tab dưới, vuốt ngang hoặc phím mũi tên, tìm nhanh bằng Ctrl hoặc Cmd K, và xem các agent phản biện nhau trên sơ đồ mạng. Giao diện xanh cobalt và trắng, có hình minh họa cây cầu, giống một bảng điều khiển doanh nghiệp kiểu ERP hoặc MES.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--brand:#1240e0;--brand2:#0a2a9e;--acc:#ff5a36;--ok:#12a150;--sun:#ffb020;
+--bg:light-dark(#f4f6fc,#090c16);--sf:light-dark(#ffffff,#111727);--sf2:light-dark(#eef2ff,#171f36);
+--ink:light-dark(#0b0d14,#e8ecf8);--mut:light-dark(#545c72,#9aa3bd);--line:light-dark(#dfe4f2,#232c45);
+--hi:light-dark(#1240e0,#8eaaff);--side:240px;--r:16px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Be Vietnam Pro",Inter,sans-serif;line-height:1.1;margin:0 0 .35em;letter-spacing:-.01em}
+h1{font-size:clamp(30px,4.4vw,48px);font-weight:800}h2{font-size:clamp(22px,2.6vw,30px)}h3{font-size:18px}
+p{margin:0 0 .8em;max-width:68ch}
+a{color:var(--hi)}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:1px solid transparent;background:none;padding:0 14px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.scroll,pre{overflow-x:auto}
+svg{display:block}
+
+/* shell */
+.side{position:fixed;inset:0 auto 0 0;width:var(--side);background:var(--sf);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px;padding-left:max(12px,env(safe-area-inset-left));gap:2px;overflow-y:auto;z-index:6}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;text-decoration:none;color:var(--ink)}
+.logo b{font:800 19px/1 "Be Vietnam Pro";display:block}.logo small{font-size:12px;color:var(--mut)}
+.side .h{font-size:12.5px;color:var(--mut);padding:14px 10px 4px;font-weight:600}
+.nv{display:flex;align-items:center;gap:10px;padding:0 10px;min-height:42px;border-radius:10px;text-decoration:none;color:var(--ink);font-size:15px}
+.nv:hover{background:var(--sf2)}.nv.on{background:var(--sf2);color:var(--hi);font-weight:600}
+.nv i{width:10px;height:10px;border-radius:3px;flex:none}
+.nv svg{width:20px;height:20px;flex:none}
+main{margin-left:var(--side);min-height:100%;padding-bottom:40px}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px max(4vw,16px);padding-top:max(10px,env(safe-area-inset-top));background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top .t{font:700 17px "Be Vietnam Pro";flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srch{display:flex;align-items:center;gap:8px;background:var(--sf);border:1px solid var(--line);color:var(--mut);min-width:min(280px,40vw);justify-content:flex-start}
+.srch kbd{margin-left:auto;font:12px Inter;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.av{border:0;cursor:pointer;font:inherit;font-weight:700;min-width:44px;min-height:44px;width:44px;height:44px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.tabs{display:none}
+.view{padding:clamp(16px,3vw,32px) max(4vw,16px);max-width:1320px;margin:0 auto}
+.mlogo{display:none}
+
+@media(max-width:899px){
+ .side{display:none}main{margin-left:0;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+ .mlogo{display:block}.srch span,.srch kbd{display:none}.srch{min-width:44px;justify-content:center;padding:0}
+ .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--sf) 88%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+ .tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:var(--mut);text-decoration:none;min-height:50px;justify-content:center;border-radius:12px}
+ .tabs .tabbtn{display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;font-size:11.5px;color:var(--mut);background:none;border:0;min-height:50px;justify-content:center;border-radius:12px}
+ .tabs a.on{color:var(--hi);font-weight:600}.tabs svg{width:24px;height:24px}
+}
+
+/* cards & bits */
+.card{background:var(--sf);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.kpi{background:var(--sf);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.kpi span{font-size:13.5px;color:var(--mut)}
+.kpi strong{display:block;font:800 30px/1.15 "Be Vietnam Pro";margin-top:2px}
+.kpi em{font-style:normal;font-size:13px;font-weight:600}
+.up{color:var(--ok)}.dn{color:var(--acc)}
+.sec{margin-top:clamp(24px,3vw,40px)}
+.sec>.hd{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.note{font-size:13px;color:var(--mut)}
+.ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none}
+.ic svg{width:24px;height:24px}
+
+/* hero */
+.hero{background:var(--brand);color:#fff;border-radius:22px;overflow:hidden;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:stretch}
+.hero .tx{padding:clamp(22px,3.5vw,44px)}
+.hero p{color:#dbe4ff;font-size:16.5px}
+.hero .hi{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btn{background:#fff;color:var(--brand2);font-weight:600;display:inline-flex;align-items:center;gap:8px;text-decoration:none;padding:0 18px;border-radius:12px;min-height:46px}
+.btn.g{background:#ffffff1f;color:#fff;border:1px solid #ffffff40}
+.art{display:flex;align-items:flex-end;background:linear-gradient(#3d6bff,#9db6ff 80%)}
+.stage{position:relative;width:100%;aspect-ratio:2/1}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.lb{position:absolute;transform:translate(-50%,-100%);background:#0b0d14;color:#fff;font-size:12.5px;font-weight:600;padding:4px 9px;border-radius:8px;white-space:nowrap;pointer-events:none}
+.lb::after{content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;background:#0b0d14;transform:translateX(-50%) rotate(45deg)}
+.lb.o{background:#c8391a}.lb.o::after{background:#c8391a}
+
+/* module cards */
+.mod{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:var(--ink);transition:transform .2s,box-shadow .2s,border-color .2s}
+.mod:hover{transform:translateY(-3px);box-shadow:0 12px 30px -18px #1240e0aa;border-color:color-mix(in srgb,var(--hi) 50%,var(--line))}
+.mod .r{display:flex;gap:12px;align-items:center}
+.mod b{font:700 16.5px "Be Vietnam Pro";display:block}
+.mod small{color:var(--mut);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-size:12.5px;background:var(--sf2);border-radius:7px;padding:3px 8px}
+.st{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.st i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.st.w i{background:var(--sun)}
+
+/* approvals */
+.ap{list-style:none;margin:0;padding:0}
+.ap li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.ap li:last-child{border:0}
+.ap button{border-color:var(--line);font-size:14px;min-height:40px}
+.ap .ok{background:var(--brand);color:#fff;border-color:var(--brand)}
+
+/* dept view */
+.dhd{border-radius:22px;padding:clamp(20px,3vw,34px);color:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end;position:relative;overflow:hidden;touch-action:pan-y}
+.dhd p{color:#ffffffd9;margin:0}
+.dhd .nx{display:flex;gap:8px}
+.dhd .nx button{background:#ffffff26;color:#fff;width:46px;padding:0;font-size:22px}
+.dots{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.dots a{width:8px;height:8px;border-radius:99px;background:#ffffff66;padding:0}
+.dots a.on{width:22px;background:#fff}
+.sub{display:flex;gap:6px;margin:16px 0 0;padding:4px;background:var(--sf);border:1px solid var(--line);border-radius:14px;overflow-x:auto;scrollbar-width:none}
+.sub button{white-space:nowrap;flex:none;font-size:15px;color:var(--mut)}
+.sub button.on{background:var(--sf2);color:var(--hi);font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.bars{display:grid;gap:10px;margin-top:8px}
+.bars .r{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) 58px;gap:10px;align-items:center;font-size:14px}
+.bars .t{height:12px;background:var(--sf2);border-radius:99px;overflow:hidden}
+.bars .t i{display:block;height:100%;border-radius:99px}
+.bars .v{text-align:right;font-weight:600}
+.feat{margin:8px 0 0;padding-left:18px}
+.feat li{margin-bottom:4px}
+.chat{display:flex;flex-direction:column;gap:10px}
+.msg{padding:10px 14px;border-radius:14px;font-size:15px;max-width:92%}
+.msg.a{background:var(--sf2);border-top-left-radius:4px}
+.msg.u{background:var(--brand);color:#fff;align-self:flex-end;border-top-right-radius:4px}
+.qs{display:flex;flex-wrap:wrap;gap:6px}
+.qs button{border:1px solid var(--line);font-size:14px;min-height:40px;text-align:left}
+
+/* agent network */
+.net{position:relative;width:100%;max-width:560px;aspect-ratio:1/1;margin:0 auto}
+.net svg{position:absolute;inset:0;width:100%;height:100%}
+.net line{stroke:var(--line);stroke-width:.4;transition:stroke .3s,stroke-width .3s}
+.net line.on{stroke:var(--brand);stroke-width:1}
+.net line.crit{stroke:var(--acc);stroke-width:1}
+.node{position:absolute;transform:translate(-50%,-50%);background:var(--sf);border:1.5px solid var(--line);border-radius:14px;padding:5px 8px;min-height:44px;width:clamp(74px,21%,118px);text-align:center;font-size:12.5px;line-height:1.2;transition:background .3s,transform .3s,border-color .3s,color .3s}
+.node small{display:block;color:var(--mut);font-size:11px;margin-top:2px}
+.node.sel{border-color:var(--hi)}
+.node.lit{background:var(--brand);color:#fff;border-color:var(--brand);transform:translate(-50%,-50%) scale(1.07)}
+.node.crit{background:var(--acc);color:#fff;border-color:var(--acc)}
+.node.lit small,.node.crit small{color:#ffffffcc}
+.hub{width:clamp(100px,28%,160px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3d6bff,#0a2a9e);color:#fff;border:0;display:flex;flex-direction:column;justify-content:center;align-items:center;font-weight:700;font-size:14px}
+.hub small{color:#c9d6ff}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.b1{background:var(--brand);color:#fff;font-weight:600}
+.b2{border-color:var(--line)}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;padding:0 12px;border:1px solid var(--line);background:var(--sf);color:var(--ink);width:100%}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:430px;overflow:auto}
+.log li{background:var(--sf2);border-radius:12px;padding:9px 12px;border-left:4px solid var(--brand);font-size:14.5px}
+.log li.k-pb{border-left-color:var(--acc)}.log li.k-sua{border-left-color:#18a6c9}.log li.k-duyet{border-left-color:var(--sun)}.log li.k-hoc{border-left-color:#8b5cf6}
+.log .who{font-size:12.5px;color:var(--mut)}.log .who b{color:var(--ink);margin-right:6px}
+
+/* sitemap */
+.road{display:grid;gap:10px}
+.road .r{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:12px;align-items:center}
+.trk{position:relative;height:30px;background:var(--sf2);border-radius:8px}
+.trk span{position:absolute;top:0;bottom:0;border-radius:8px;background:var(--brand);color:#fff;font-size:12.5px;display:flex;align-items:center;padding:0 10px;white-space:nowrap}
+.gest{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.gest div{display:flex;gap:12px;align-items:flex-start}
+.gest kbd{font:600 13px Inter;background:var(--sf2);border:1px solid var(--line);border-radius:8px;padding:6px 9px;white-space:nowrap}
+.pal{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.pal li{border-radius:12px;overflow:hidden;border:1px solid var(--line);font-size:13px}
+.pal i{display:block;height:54px}.pal span{display:block;padding:6px 10px;background:var(--sf)}
+
+/* command palette */
+dialog{border:0;padding:0;border-radius:18px;width:min(620px,calc(100vw - 24px));background:var(--sf);color:var(--ink);box-shadow:0 30px 80px -20px #000a;margin-top:12vh}
+dialog::backdrop{background:#05081599;backdrop-filter:blur(4px)}
+#q{width:100%;font:inherit;font-size:17px;border:0;border-bottom:1px solid var(--line);padding:18px 20px;background:none;color:var(--ink);outline:none}
+#res{list-style:none;margin:0;padding:8px;max-height:52vh;overflow:auto}
+#res li a{display:flex;justify-content:space-between;gap:10px;padding:11px 12px;border-radius:10px;text-decoration:none;color:var(--ink)}
+#res li a small{color:var(--mut)}
+#res li.on a{background:var(--sf2);color:var(--hi)}
+.toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0b0d14;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+
+@media(max-width:899px){.hero{grid-template-columns:minmax(0,1fr)}.art{order:-1}.two{grid-template-columns:minmax(0,1fr)!important}.road .r{grid-template-columns:minmax(0,1fr)}.dhd{grid-template-columns:minmax(0,1fr)}.toast{bottom:calc(96px + env(safe-area-inset-bottom))}}
+
+/* products */
+.phero{background:linear-gradient(135deg,#0a2a9e,#1240e0);color:#fff;border-radius:22px;padding:clamp(22px,3.5vw,44px)}
+.phero p{color:#dbe4ff;font-size:16.5px}.hi{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.prod2{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(16px,3vw,36px);margin-top:16px;align-items:start}
+.pv{background:color-mix(in srgb,var(--pc) 12%,var(--sf));border:1px solid var(--line);border-radius:20px;padding:20px;position:relative}
+.pv svg{width:100%;height:auto}
+.pv span{position:absolute;left:16px;top:14px;font:700 14px "Be Vietnam Pro";background:color-mix(in srgb,var(--pc) 78%,#000);color:#fff;border-radius:8px;padding:3px 10px}
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:10px}
+.types div{border-left:3px solid var(--hi);padding:2px 0 2px 12px}.types p{margin:4px 0 0;font-size:15px;color:var(--mut)}
+.bens{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.bens i{display:block;width:28px;height:6px;border-radius:3px;margin-bottom:12px}.bens p{margin:0;font-size:15px;color:var(--mut)}
+h2.sec{margin-bottom:12px}
+.ctab{color:#fff;border:0}.ctab p{color:#ffffffde}.ctab .btn.g{text-align:left;line-height:1.3;padding-block:8px}
+.flow{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.flow li{background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:14px}
+.flow span{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;margin-bottom:8px}
+.flow b{display:block}.flow small{color:var(--mut);font-size:13.5px}
+.qf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-top:10px}
+.qf label{display:grid;gap:4px;font-size:14px;color:var(--mut)}.qf .w{grid-column:1/-1}
+.qf input,.qf textarea,.jin textarea{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.tk{background:var(--sf2);border-radius:12px;padding:14px;white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,monospace;margin:12px 0 8px}
+/* jarvis */
+.jhero{background:#0b0d14;color:#fff;border-radius:22px;padding:clamp(22px,3.5vw,40px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,3vw,32px);align-items:center}
+.jhero p{color:#c9d6ff}
+.orb{width:clamp(72px,12vw,130px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bcd0ff,#3d6bff 35%,#0a2a9e 70%,#050816);box-shadow:0 0 60px #3d6bff88,inset 0 0 20px #fff4;animation:pulse 3.5s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 90px #3d6bffcc,inset 0 0 26px #fff6}}
+.jg{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--sf2);border-radius:12px;padding:4px}
+.seg button{font-size:14px;line-height:1.2}.seg button.on{background:var(--sf);color:var(--hi);font-weight:600;box-shadow:0 1px 3px #0002}
+.chips2{display:flex;flex-wrap:wrap;gap:6px}.chips2 button{border:1px solid var(--line);font-size:14px;min-height:40px}.chips2 button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.sw{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14.5px;min-height:44px}.sw input{width:20px;height:20px}
+.jchat{display:flex;flex-direction:column;gap:12px;min-height:520px}
+.jlog{flex:1;display:flex;flex-direction:column;gap:10px;overflow:auto;max-height:60vh;padding-right:4px}
+.jlog .msg{white-space:pre-wrap}
+.srcs{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}.srcs a{background:var(--sf2);border-radius:8px;padding:3px 8px;text-decoration:none}
+.jin{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.jin textarea{resize:vertical}
+@media(max-width:899px){.prod2,.jg{grid-template-columns:minmax(0,1fr)}.jhero{grid-template-columns:minmax(0,1fr)}.jlog{max-height:none}.jchat{min-height:0}}
+.menu{position:fixed;top:calc(64px + env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));z-index:60;background:var(--sf);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px #0003;padding:14px;width:240px;display:grid;gap:6px}
+.menu[hidden]{display:none}.menu small{color:var(--mut)}.menu p{margin:8px 0 0;font-size:13px;color:var(--mut)}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--sf2);border-radius:12px;padding:4px}.seg3 button{min-height:40px;font-size:13.5px;white-space:nowrap;padding-inline:4px}.seg3 button.on{background:var(--sf);color:var(--hi);font-weight:600}
+.menu a{min-height:44px;display:flex;align-items:center;margin-top:6px}
+/* hành trình */
+.hjh{position:relative;overflow:hidden;border-radius:24px;background:radial-gradient(120% 140% at 85% 0%,#3d6bff 0%,#1240e0 30%,#0a2a9e 60%,#050816 100%);color:#fff;padding:clamp(24px,4vw,56px) clamp(20px,4vw,56px) 0}
+.hjgl{position:absolute;inset:auto -10% -40% auto;width:60%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#ff5a3655,transparent 65%);pointer-events:none}
+.hjtx{position:relative;max-width:860px}
+.hjk{display:inline-block;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:#ffffff1f;border:1px solid #ffffff33;border-radius:999px;padding:5px 12px}
+.hjh h1{font:800 clamp(30px,5vw,56px)/1.08 "Be Vietnam Pro";margin:14px 0 12px;letter-spacing:-.02em}
+.hjh p{color:#dbe4ff;font-size:17px;max-width:720px}
+.hjaud{max-width:520px;margin-top:18px;background:#ffffff1f}.hjaud button{color:#fff;min-height:44px}.hjaud button.on{background:#fff;color:#0a2a9e}
+.hjnav{position:relative;display:flex;gap:6px;overflow-x:auto;margin:clamp(20px,3vw,36px) calc(-1*clamp(20px,4vw,56px)) 0;padding:12px clamp(20px,4vw,56px);background:#00000038;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);scrollbar-width:none}
+.hjnav a{flex:none;display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-size:14.5px;min-height:44px;padding:0 14px;border-radius:12px}
+.hjnav a:hover{background:#ffffff1f}.hjnav b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ffffff2a;font-size:12.5px}
+.hjc{display:flex;gap:16px;align-items:flex-start;margin:clamp(36px,5vw,64px) 0 16px;scroll-margin-top:84px}
+.hjc h2{font:800 clamp(22px,3vw,32px)/1.2 "Be Vietnam Pro";margin:0}.hjc p{margin:6px 0 0;color:var(--mut);max-width:760px}
+.hjn{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,var(--brand),#5b84ff);color:#fff;font:800 20px "Be Vietnam Pro";box-shadow:0 8px 24px #1240e040}
+.hjpain{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.hjpain h3{margin:0 0 8px}.hjpain p{margin:0 0 10px;font-size:15px}.hjpain .bad{color:var(--mut)}.hjpain .good{border-top:1px dashed var(--line);padding-top:10px}
+.hjloop{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));counter-reset:x}
+.hjloop li{position:relative;background:var(--sf);border:1px solid var(--line);border-radius:16px;padding:16px;animation:hjin .5s both;animation-delay:calc(var(--i)*80ms)}
+.hjloop span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--sf2);color:var(--hi);font-weight:800;margin-bottom:8px}
+.hjloop li:nth-child(5) span{background:#c8391a;color:#fff}.hjloop li:nth-child(6) span{background:#0b7a3b;color:#fff}
+.hjloop b{display:block}.hjloop small{color:var(--mut);font-size:13.5px}
+@keyframes hjin{from{opacity:0;transform:translateY(10px)}}
+.hj2{grid-template-columns:1fr 1fr}.hj2 h3{margin-top:0}
+.hjact{display:flex;flex-wrap:wrap;gap:8px}.hjact .btn.g{background:var(--sf2);color:var(--hi)}
+.hjadd{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:end;margin:14px 0}
+.hjadd label,.hjcm{display:grid;gap:4px;font-size:13.5px;color:var(--mut)}
+.hjadd input,.hjadd select,.hjcm textarea{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.hjq{list-style:none;padding:0;margin:0;display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.hjq li{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;background:var(--sf2);border-radius:12px;padding:10px 12px}
+.hjq .dot{grid-row:span 2;width:10px;height:10px;border-radius:50%}.hjq small{color:var(--mut);font-size:13px}
+.hjquad{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hjquad section{border:1px solid var(--line);border-top:4px solid var(--qc);border-radius:14px;padding:12px;background:color-mix(in srgb,var(--qc) 6%,var(--sf))}
+.hjquad h3{margin:0;color:var(--qc)}.hjquad section>small{color:var(--mut)}
+.hjquad ol{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.hjquad li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;background:var(--sf);border-radius:10px;padding:9px 10px;animation:hjin .45s both;animation-delay:var(--d)}
+.hjquad li small{display:block;color:var(--mut);font-size:12.5px}.hjquad li.emp{display:block;color:var(--mut);font-size:14px}
+.hjquad .sc{display:grid;place-items:center;min-width:38px;height:38px;border-radius:10px;background:var(--qc);color:#fff;font-weight:800}
+.new{outline:2px solid var(--acc);outline-offset:1px}
+.hjsum{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.hjsum ol{margin:6px 0 0;padding-left:20px}.hjsum small{color:var(--mut)}
+.hjg{display:grid;place-content:center;text-align:center;width:160px;height:160px;border-radius:50%;background:radial-gradient(closest-side,var(--sf) 78%,transparent 79%),conic-gradient(var(--brand) var(--p,0%),var(--sf2) 0)}
+.hjadd .btn,.hjask .btn,.hjvote .btn,.hjact .btn{background:var(--brand);color:#fff;border:0;justify-content:center}
+.hjact .btn.g,.hjvote .btn.g{background:var(--sf2);color:var(--hi);border:1px solid var(--line)}
+.hjg strong{font:800 36px "Be Vietnam Pro"}.hjg span{font-size:12.5px;color:var(--mut);max-width:110px}
+.hjr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.hjr small{display:block;color:var(--mut);font-size:13px}
+.hjsl{display:grid;gap:2px;font-size:13px;color:var(--mut)}.hjsl input{width:100%;min-height:32px;accent-color:var(--brand)}
+.hjbar{position:relative;height:12px;border-radius:6px;background:var(--sf2)}.hjbar i{position:absolute;inset:0 auto 0 0;border-radius:6px;transition:width .3s}
+.hjbar em{position:absolute;left:80%;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.5}
+.hjev{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.hjev h3,.hjk2 h3,.hjvote h3{margin-top:0}
+.hjok{list-style:none;padding:0;margin:0;display:grid;gap:8px}.hjok li{padding-left:26px;position:relative}
+.hjok li::before{content:"";position:absolute;left:0;top:3px;width:16px;height:16px;border-radius:50%;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8l3 3 5-6' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E")}
+.hjsk{display:flex;flex-wrap:wrap;gap:6px}.hjsk span{font-size:13px;background:var(--sf2);border-radius:8px;padding:4px 9px}
+.hjk2{margin-top:14px}
+.hjtb{display:grid;margin-top:10px}.hjtb>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.hjtb .th{font-weight:700;font-size:13.5px;color:var(--mut)}.hjtb small{color:var(--mut)}.hjtb .em{color:var(--mut);font-style:italic}
+.hjph{list-style:none;padding:0;margin:0;display:grid;gap:12px;position:relative}
+.hjph li{display:grid;grid-template-columns:auto 1fr;gap:14px;background:var(--sf);border:1px solid var(--line);border-radius:16px;padding:16px}
+.hjd{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800}
+.hjph em{font-style:normal;font-size:13px;color:var(--hi);background:var(--sf2);border-radius:999px;padding:2px 10px;margin-left:6px}
+.hjph p{margin:6px 0 0}.hjph .gate{font-size:14px;color:var(--mut)}
+.hjvote{margin-top:14px;display:grid;gap:12px}.hjvote .tk,.hjvote p{margin:0}
+.hjroute{font-size:14px;color:var(--hi);font-weight:600;margin-top:12px}
+.hjout{display:grid;gap:10px;margin-top:10px}
+.hja{border-left:4px solid var(--ac);background:var(--sf2);border-radius:12px;padding:12px 14px;animation:hjin .35s both}
+.hja b{color:var(--ac)}.hja p{margin:4px 0 0;white-space:pre-wrap}
+.hja.fin{background:color-mix(in srgb,var(--brand) 10%,var(--sf));border:1px solid var(--brand);border-left-width:4px}
+@media(max-width:899px){.hj2,.hjquad{grid-template-columns:minmax(0,1fr)}.hjadd{grid-template-columns:1fr 1fr}.hjadd label:first-child,.hjadd .btn{grid-column:1/-1}.hjr{grid-template-columns:minmax(0,1fr)}.hjsum{grid-template-columns:minmax(0,1fr);justify-items:center}.hjtb>div{grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr))}.hjtb>div>span:nth-child(2){display:none}}
+/* ===== tinh chỉnh đa thiết bị ===== */
+.logo small,.srch kbd{font-size:12.5px}
+.sec>.hd a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+.dots a{position:relative}.dots a::after{content:"";position:absolute;inset:-18px -4px}
+.dots{gap:10px}
+.hjsl input{min-height:44px}.sw input{width:22px;height:22px}
+.hjgl{inset:auto 0 -40% auto}
+/* máy tính bảng ngang, laptop nhỏ */
+@media(min-width:900px) and (max-width:1199px){
+ :root{--side:208px}
+ .hero{grid-template-columns:minmax(0,1fr)}.hero .art{order:-1}
+ .hero h1{font-size:clamp(30px,3.6vw,40px)}
+ .prod2,.jg{grid-template-columns:minmax(0,1fr)}
+ .jg{grid-template-columns:minmax(0,290px) minmax(0,1fr)}
+ .view{padding-inline:24px}
+}
+/* điện thoại nhỏ */
+@media(max-width:520px){
+ h1,.hero h1,.phero h1,.jhero h1{font-size:clamp(24px,7.2vw,30px);line-height:1.15}
+ .hjh h1{font-size:clamp(26px,8vw,32px)}
+ h2{font-size:clamp(20px,6vw,24px)}
+ .hjh p,.hero p,.phero p{font-size:15.5px}
+ .lb{font-size:11px;padding:3px 7px}
+ .view{padding-inline:14px}
+ .card{padding:15px}
+ .hi .btn,.hjact .btn{flex:1 1 100%;justify-content:center}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi strong{font-size:26px}
+ .hjc{gap:12px}.hjn{width:40px;height:40px;font-size:17px}
+}
+/* màn hình lớn */
+@media(min-width:1600px){.view{max-width:1440px}}
+@media(prefers-reduced-motion:reduce){.hjloop li,.hjquad li,.hja{animation:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
+</style>
+</head>
+<body>
+
+<aside class="side" aria-label="Điều hướng chính">
+<a class="logo" href="#tong-quan"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#1240e0"/><path d="M7 27h26M9 27c3-9 8-13 11-13s8 4 11 13" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><rect x="12" y="27" width="4" height="5" rx="1" fill="#ff5a36"/><rect x="24" y="27" width="4" height="5" rx="1" fill="#ff5a36"/></svg><span><b>DAECHANG</b><small>Vietnam · AI hub</small></span></a>
+<div id="sidenav"></div>
+</aside>
+
+<main>
+<header class="top">
+<svg class="mlogo" width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#1240e0"/><path d="M7 27h26M9 27c3-9 8-13 11-13s8 4 11 13" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><rect x="12" y="27" width="4" height="5" rx="1" fill="#ff5a36"/><rect x="24" y="27" width="4" height="5" rx="1" fill="#ff5a36"/></svg>
+<div class="t" id="ttl">Tổng quan</div>
+<button class="srch" id="open" aria-label="Tìm nhanh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Tìm phân hệ, agent…</span><kbd id="kb">Ctrl K</kbd></button>
+<button class="av" id="avb" aria-label="Tài khoản và giao diện" aria-haspopup="true" aria-expanded="false">L</button><div class="menu" id="menu" hidden><b>Lê</b><small>Daechang Vietnam</small><p>Giao diện</p><div class="seg3"><button data-th="light">Sáng</button><button data-th="dark">Tối</button><button data-th="auto">Tự động</button></div><a href="#so-do">Sơ đồ & nhận diện</a></div>
+</header>
+<div id="app" class="view"></div>
+</main>
+
+<nav class="tabs" id="tabs" aria-label="Thanh tab"></nav>
+
+<dialog id="pal" aria-label="Tìm nhanh"><input id="q" aria-label="Tìm phân hệ, module, agent" placeholder="Gõ tên phòng ban, phân hệ hoặc agent…" autocomplete="off"><ul id="res"></ul></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const I={
+home:'<path d="M3 11 12 4l9 7v9H3z"/><path d="M9 20v-6h6v6"/>',
+grid:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+net:'<circle cx="12" cy="12" r="3"/><circle cx="4" cy="5" r="2"/><circle cx="20" cy="5" r="2"/><circle cx="4" cy="19" r="2"/><circle cx="20" cy="19" r="2"/><path d="m6 6 4 4m8-4-4 4m-8 8 4-4m8 4-4-4"/>',
+map:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14m6-12v14"/>',
+flag:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+bot:'<rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/>',
+box:'<path d="m3 7 9-4 9 4v10l-9 4-9-4z"/><path d="m3 7 9 4 9-4M12 11v10"/>',
+srch:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+dh:'<path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-5h6v5M9 10h6"/>',
+kd:'<path d="M4 19V5m0 14h16"/><path d="m7 14 4-4 3 3 5-6"/>',
+kt:'<path d="m14 4 6 6-10 10H4v-6z"/><path d="m12 6 6 6"/>',
+sx:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2m10-10 2-2"/>',
+qc:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+kho:'<path d="m3 7 9-4 9 4v10l-9 4-9-4z"/><path d="m3 7 9 4 9-4M12 11v10"/>',
+bt:'<path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3 18l3 3 6.2-6.2a4 4 0 0 0 5.3-5.3L15 12l-3-3z"/>',
+tc:'<circle cx="12" cy="12" r="9"/><path d="M15 9c-.5-1-1.6-1.5-3-1.5-1.8 0-3 .9-3 2.2 0 3.2 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.5 0-2.6-.6-3-1.6M12 6v1.5m0 9V18"/>',
+ns:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c.5-4 3.3-6 7-6s6.5 2 7 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.6 0 4.4 1.6 5 4.5"/>'
+};
+const ico=(k,s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=i=>document.getElementById(i);
+
+/* ===== dữ liệu mẫu ===== */
+const D=[
+{id:'dh',n:'Ban Giám đốc',s:'Điều hành',c:'#0b0d14',a:'Agent Điều hành',
+ m:[['Bản tin sáng','Agent tổng hợp sản lượng, đơn trễ, sự cố và rủi ro lúc 7:00 mỗi ngày.',['Tóm tắt 1 trang','Gửi Zalo cho ban lãnh đạo','Đánh dấu việc cần quyết']],['KPI nhà máy','Chỉ số then chốt của cả nhà máy theo tuần, tháng.',['Sản lượng theo dòng sản phẩm','Tỷ lệ giao đúng hạn','Chi phí trên doanh thu']],['Hộp duyệt','Mọi phương án đã qua phản biện chờ người quyết.',['Điểm tin cậy của agent','Ý kiến phản biện đính kèm','Duyệt, trả lại hoặc giao người khác']],['Họp liên phòng','Biên bản và việc sau họp do agent ghi.',['Chương trình họp tự soạn','Giao việc có hạn','Nhắc việc quá hạn']]],
+ k:[['Sản lượng tuần','92%','+4%','up'],['Đơn trễ hạn','3','giảm 1','up'],['Chờ duyệt','7','+2','dn']],
+ b:['Tiến độ theo dòng sản phẩm',[['Gối cầu',96],['Khe co giãn',88],['Tường chống ồn',91],['Lưới chống xói',79]],'%'],
+ q:[['Hôm nay có gì cần tôi quyết?','Có 3 việc: phương án giao 2 đợt đơn gối chậu GC-1500, đề xuất thay cụm servo CNC-03 (khoảng 42 triệu), và CAPA cho NCR khe co giãn. Cả ba đã qua phản biện của 3 đến 4 phòng.'],['Tuần này sản lượng thế nào?','Đạt 92% kế hoạch. Lưới chống xói thấp nhất (79%) do chờ dây thép mạ kẽm cường độ cao; Kho dự kiến về hàng thứ Ba.']]},
+{id:'kd',n:'Kinh doanh & Dự án',s:'Kinh doanh',c:'#0e7a4f',a:'Agent Kinh doanh',
+ m:[['Báo giá','Lập báo giá từ BOM của Kỹ thuật và giá thành của Tài chính.',['Mẫu báo giá chuẩn','Tự tính phụ phí giao nhanh','Lịch sử giá theo khách']],['Hồ sơ thầu','Chuẩn bị hồ sơ năng lực và kỹ thuật cho dự án cầu, cao tốc.',['Danh mục chứng chỉ','Hồ sơ dự án đã làm','Kiểm tra đủ giấy tờ']],['Đơn hàng & giao hàng','Theo dõi đơn từ ký hợp đồng tới bàn giao.',['Tiến độ theo đợt giao','Cảnh báo trễ hạn','Biên bản bàn giao']],['Khách hàng','Danh bạ chủ đầu tư, nhà thầu và lịch chăm sóc.',['Lịch sử trao đổi','Công nợ theo khách','Nhắc chăm sóc']]],
+ k:[['Báo giá đang mở','14','+3','up'],['Tỷ lệ trúng thầu','38%','+5%','up'],['Đơn sắp giao','6','không đổi','']],
+ b:['Báo giá đang mở theo sản phẩm',[['Gối cầu',6],['Khe co giãn',4],['Tường chống ồn',3],['Lưới chống xói',1]],''],
+ q:[['Soạn báo giá 120 gối chậu GC-1500','Đã lấy BOM rev A và giá thành từ Tài chính. Bản nháp có 2 phương án: giao chuẩn 30 ngày và giao nhanh 21 ngày (phụ phí khoảng 6,5%). Chờ trưởng phòng xem trước khi gửi khách.'],['Đơn nào có nguy cơ trễ?','Đơn khe co giãn modul cho gói thầu cao tốc có thể trễ 1 ngày do CNC-03 dừng. Nên báo khách hôm nay.']]},
+{id:'kt',n:'Kỹ thuật – Thiết kế',s:'Kỹ thuật',c:'#7c3aed',a:'Agent Kỹ thuật',
+ m:[['Thư viện bản vẽ','Bản vẽ gối cầu, khe co giãn, tường chống ồn, lưới chống xói có quản lý phiên bản.',['Rev A, B, C rõ ràng','Khóa lệnh SX khi bản vẽ đang sửa','Tìm theo mã sản phẩm']],['Tính chọn sản phẩm','Tính chọn gối và khe co giãn theo tải trọng, chuyển vị.',['Tải đứng, tải ngang','Chuyển vị nhiệt','Xuất thuyết minh']],['BOM vật tư','Định mức thép tấm, cao su, PTFE cho từng mã.',['Gửi Kho kiểm tồn','Gửi Tài chính tính giá','So sánh phiên bản']],['Chương trình CNC','Chương trình Fanuc cho các nguyên công phay, tiện.',['Thư viện chương trình','Offset dao theo máy','Mô phỏng trước khi chạy']]],
+ k:[['Bản vẽ đang sửa','5','+1','dn'],['BOM chờ duyệt','3','giảm 2','up'],['Chương trình CNC mới','8','+3','up']],
+ b:['Khối lượng việc theo sản phẩm',[['Gối chậu',42],['Gối chỏm cầu',26],['Khe co giãn',21],['Tường chống ồn',11]],'%'],
+ q:[['Chọn gối cho tải đứng 1.500 kN','Đề xuất gối chậu GC-1500 di động một hướng; kiểm tra lại chuyển vị ngang thiết kế trước khi chốt.'],['Bản vẽ nào đang khóa lệnh sản xuất?','2 bản vẽ: khe co giãn modul KCG-80 rev C và gối chỏm cầu GCC-2000 rev B.']]},
+{id:'sx',n:'Kế hoạch – Sản xuất',s:'Sản xuất',c:'#1240e0',a:'Agent Sản xuất',
+ m:[['Kế hoạch tuần','Kế hoạch theo máy, theo tổ, tự cân đối năng lực.',['Kéo thả lệnh giữa máy','Cảnh báo quá tải','Đồng bộ lịch bảo dưỡng']],['Lệnh sản xuất','Phát lệnh, theo dõi từng nguyên công.',['Quét mã tại xưởng','Gắn bản vẽ đúng rev','Báo cáo hoàn thành']],['Giờ máy CNC','Hiệu suất từng máy CNC theo ca.',['Thời gian chạy, dừng','Nguyên nhân dừng','So với kế hoạch']],['Nhịp công','Năng suất theo người và tổ, nối với tính lương.',['Nhập theo ca','Đối chiếu sản lượng','Chuyển sang Nhân sự']]],
+ k:[['Lệnh đang chạy','23','+5','up'],['Hiệu suất CNC','78%','-6%','dn'],['Hoàn thành đúng hạn','94%','+1%','up']],
+ b:['Hiệu suất máy CNC tuần này',[['CNC-01',91],['CNC-02',84],['CNC-03',38],['CNC-04',87]],'%'],
+ q:[['Có đủ năng lực làm 120 gối chậu trong 21 ngày?','Cần khoảng 540 giờ máy, đang có 864 giờ nếu ưu tiên. Rủi ro: thiếu thép tấm 60 mm cho 50 gối và CNC-02 đến hạn bảo dưỡng ngày 12.'],['Vì sao hiệu suất CNC giảm?','CNC-03 dừng từ 9:40 vì lỗi trục Z, kéo hiệu suất chung xuống 6 điểm.']]},
+{id:'qc',n:'QA/QC',s:'Chất lượng',c:'#d0263a',a:'Agent Chất lượng',
+ m:[['Kế hoạch kiểm tra','Kiểm tra đầu vào, trong quá trình và trước giao.',['Checklist theo mã','Ảnh và số đo tại chỗ','Kiểm tra lần đầu (FAI)']],['Thử tải','Lịch và kết quả thử tải nén, trượt cho gối cầu.',['Biên bản tự động','Đường cong tải trọng','Đạt hoặc không đạt']],['NCR & CAPA','Ghi nhận sai hỏng, nguyên nhân và hành động khắc phục.',['Mở NCR từ điện thoại','5 Why có agent hỗ trợ','Theo dõi hạn CAPA']],['Hồ sơ chất lượng','Bộ hồ sơ giao khách cho từng lô.',['Chứng chỉ vật liệu','Biên bản thử nghiệm','Xuất PDF một chạm']]],
+ k:[['NCR đang mở','4','+1','dn'],['Đạt lần đầu','97,2%','+0,4%','up'],['Lô chờ thử tải','2','không đổi','']],
+ b:['NCR theo nguyên nhân (quý)',[['Sai phiên bản bản vẽ',5],['Kích thước gia công',4],['Mối hàn',2],['Vật liệu đầu vào',1]],''],
+ q:[['Tóm tắt NCR khe co giãn','8 modul lệch 2,5 mm, vượt dung sai ±1,5 mm. Nguyên nhân: xưởng dùng bản vẽ rev B. CAPA: khóa lệnh SX khi bản vẽ đang sửa.'],['Lô nào chờ thử tải?','2 lô gối chậu GC-1500, mỗi lô cần 2 ngày.']]},
+{id:'kho',n:'Kho – Mua hàng',s:'Kho',c:'#b45309',a:'Agent Kho',
+ m:[['Tồn kho','Tồn thép tấm, cao su, PTFE, bu lông theo vị trí.',['Quét mã nhập xuất','Cảnh báo dưới mức tối thiểu','Kiểm kê trên điện thoại']],['Thép ký gửi','Thép khách ký gửi để gia công.',['Theo dõi theo khách','Đối chiếu hao hụt','Báo cáo tuần']],['Đề xuất mua','Tự đề xuất mua theo kế hoạch sản xuất.',['So sánh 3 báo giá','Duyệt theo hạn mức','Theo dõi giao hàng']],['Nhà cung cấp','Đánh giá nhà cung cấp theo chất lượng và đúng hạn.',['Điểm theo quý','Lịch sử NCR','Hợp đồng khung']]],
+ k:[['Mã dưới tối thiểu','6','+2','dn'],['Giá trị tồn','4,2 tỷ','-3%','up'],['Đơn mua đang về','9','+1','']],
+ b:['Mức đủ dùng so với kế hoạch',[['Thép tấm 60 mm',58],['Cao su gối',112],['Tấm PTFE',94],['Dây thép mạ kẽm (lưới)',41]],'%'],
+ q:[['Thép tấm 60 mm còn đủ không?','Đủ cho khoảng 70 gối chậu. Nhà cung cấp chính cần 10 ngày; nhà cung cấp phụ giao 5 ngày nhưng giá cao hơn khoảng 4%.'],['Thép ký gửi tuần này?','2 khách đang ký gửi 36 tấn; hao hụt 1,8%, trong định mức.']]},
+{id:'bt',n:'Bảo trì – Thiết bị',s:'Bảo trì',c:'#0891b2',a:'Agent Bảo trì',
+ m:[['Lịch bảo dưỡng','Bảo dưỡng định kỳ máy CNC, máy hàn, cầu trục.',['Lịch theo giờ chạy','Nhắc trước 3 ngày','Checklist có ảnh']],['Sự cố','Báo hỏng từ xưởng, chẩn đoán và sửa chữa.',['Báo bằng ảnh','Agent gợi ý nguyên nhân','Thời gian dừng máy']],['Phụ tùng','Phụ tùng dự phòng và mức tối thiểu.',['Danh mục theo máy','Liên kết với Kho','Đề xuất mua']],['Chi phí bảo trì','Chi phí theo máy, theo tháng.',['So với ngân sách','Máy tốn kém nhất','Đề xuất thay mới']]],
+ k:[['Máy đang dừng','1','+1','dn'],['Bảo dưỡng đúng hạn','89%','-3%','dn'],['Chi phí tháng','126 tr','+18%','dn']],
+ b:['Chi phí bảo trì theo máy (tháng)',[['CNC-03',48],['Máy hàn 2',27],['CNC-02',22],['Cầu trục',14]],' tr'],
+ q:[['CNC-03 hỏng gì?','Lỗi encoder trục Z, lần thứ 2 trong 6 tháng. Đề xuất thay cả cụm servo, 3 ngày.'],['Máy nào đến hạn bảo dưỡng?','CNC-02 ngày 12 và cầu trục 5 tấn ngày 15.']]},
+{id:'tc',n:'Tài chính – Kế toán',s:'Tài chính',c:'#4d7c0f',a:'Agent Tài chính',
+ m:[['Giá thành đơn hàng','Giá thành thực tế so với dự toán từng đơn.',['Vật tư, nhân công, máy','Chênh lệch tự giải thích','Cảnh báo lỗ']],['Dòng tiền','Dự báo thu chi 13 tuần.',['Theo hợp đồng','Theo lịch mua hàng','Kịch bản xấu']],['Công nợ','Phải thu, phải trả theo tuổi nợ.',['Nhắc khách quá hạn','Đối chiếu nhà cung cấp','Báo cáo tuần']],['Ngân sách','Ngân sách theo phòng ban và mức sử dụng.',['Chi phí AI theo phòng','Cảnh báo vượt','Duyệt điều chỉnh']]],
+ k:[['Biên lợi nhuận gộp','21,4%','-0,8%','dn'],['Phải thu quá hạn','1,9 tỷ','-12%','up'],['Chi phí AI tháng','8,6 tr','+9%','']],
+ b:['Biên lợi nhuận theo sản phẩm',[['Gối cầu',26],['Khe co giãn',22],['Tường chống ồn',17],['Lưới chống xói',12]],'%'],
+ q:[['Đơn gấp gối chậu lãi thế nào?','Nếu tăng ca và mua thép gấp, giá thành tăng khoảng 6,5%. Có phụ phí giao nhanh thì biên vẫn khoảng 24%.'],['Khách nào nợ quá hạn?','3 khách, tổng 1,9 tỷ; lớn nhất 1,1 tỷ quá 45 ngày.']]},
+{id:'ns',n:'Nhân sự – Hành chính',s:'Nhân sự',c:'#c026d3',a:'Agent Nhân sự',
+ m:[['Chấm công','Ca kíp, tăng ca, nghỉ phép.',['Chấm bằng điện thoại','Duyệt tăng ca','Cảnh báo vượt giờ']],['Lương nhịp công','Tính lương theo nhịp công từ Sản xuất.',['Đối chiếu tự động','Phiếu lương riêng tư','Chỉ Nhân sự, Tài chính xem']],['Đào tạo','Kế hoạch đào tạo tay nghề và quy trình.',['Bài học từ NCR','Ma trận tay nghề','Kiểm tra sau đào tạo']],['An toàn lao động','Huấn luyện, sự cố và kiểm tra an toàn.',['Báo nguy cơ','Lịch huấn luyện','Thống kê ngày an toàn']]],
+ k:[['Nhân sự hiện có','186','+2','up'],['Giờ tăng ca tuần','412','+64','dn'],['Ngày không tai nạn','214','+7','up']],
+ b:['Tỷ lệ hoàn thành đào tạo',[['Tổ gia công',72],['Tổ hàn',88],['Tổ lắp ráp',91],['Kho',95]],'%'],
+ q:[['Tuần sau cần đào tạo gì?','Đào tạo lại quy trình kiểm soát bản vẽ cho tổ gia công (bài học từ NCR khe co giãn).'],['Tăng ca có vượt luật không?','Chưa. Có 4 người đã ở mức 38/40 giờ tăng ca tháng; agent đã báo tổ trưởng.']]}
+];
+const HUB={id:'dp',n:'Agent Điều phối',s:'Điều phối',a:'Agent Điều phối'};
+const TALK={dh:['tc','kd'],kd:['kt','sx','tc'],kt:['sx','qc','kd'],sx:['kt','kho','bt','qc'],qc:['sx','kt','kho'],kho:['sx','tc','qc'],bt:['sx','tc','kho'],tc:['dh','kd','kho'],ns:['sx','tc','dh']};
+const by=Object.fromEntries([HUB,...D].map(x=>[x.id,x]));
+const AP=[['sx','Giao 2 đợt đơn 120 gối chậu GC-1500','Điểm tin cậy 0,82 · 4 phản biện'],['bt','Thay cụm servo trục Z máy CNC-03','Khoảng 42 triệu · 3 phản biện'],['qc','CAPA cho NCR khe co giãn KCG-80','Sửa 6, làm mới 2 modul'],['kho','Mua gấp 18 tấn thép tấm 60 mm','Nhà cung cấp phụ, giao 5 ngày']];
+
+/* ===== khung ===== */
+$('sidenav').innerHTML=`<a class="nv" href="#tong-quan" data-r="tong-quan">${ico('home',20)}Tổng quan</a><a class="nv" href="#hanh-trinh" data-r="hanh-trinh">${ico('flag',20)}Hành trình HĐQT</a><a class="nv" href="#jarvis" data-r="jarvis">${ico('bot',20)}Trợ lý Jarvis</a><a class="nv" href="#san-pham" data-r="san-pham">${ico('box',20)}Sản phẩm</a><a class="nv" href="#agent" data-r="agent">${ico('net',20)}Trung tâm AI-Agent</a><a class="nv" href="#so-do" data-r="so-do">${ico('map',20)}Sơ đồ & nhận diện</a><div class="h">Phân hệ phòng ban</div>`+D.map(d=>`<a class="nv" href="#pb-${d.id}" data-r="pb-${d.id}"><i style="background:${d.c}"></i>${esc(d.n)}</a>`).join('');
+$('tabs').innerHTML=[['tong-quan','home','Tổng quan'],['phan-he','grid','Phân hệ'],['jarvis','bot','Jarvis'],['san-pham','box','Sản phẩm']].map(t=>`<a href="#${t[0]}" data-r="${t[0]}">${ico(t[1])}${t[2]}</a>`).join('')+`<button type="button" id="tabq" class="tabbtn">${ico('srch')}Tìm</button>`;
+const mac=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);
+$('kb').textContent=mac?'⌘ K':'Ctrl K';
+const toastEl=$('toast');let tt;
+/* menu tài khoản + giao diện */
+const avb=$('avb'),menu=$('menu');
+function setTh(t){if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;menu.querySelectorAll('[data-th]').forEach(b=>b.classList.toggle('on',b.dataset.th===t))}
+setTh('auto');
+avb.onclick=e=>{e.stopPropagation();const o=menu.hidden;menu.hidden=!o;avb.setAttribute('aria-expanded',o)};
+menu.onclick=e=>{e.stopPropagation();const b=e.target.closest('[data-th]');if(b){setTh(b.dataset.th);toast('Đã đổi giao diện')}if(e.target.closest('a'))menu.hidden=true};
+document.addEventListener('click',()=>{menu.hidden=true;avb.setAttribute('aria-expanded',false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){menu.hidden=true;avb.focus()}});
+function toast(s){toastEl.textContent=s;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),1800)}
+
+/* ===== màn hình ===== */
+const modCard=d=>`<a class="card mod" href="#pb-${d.id}"><div class="r"><span class="ic" style="background:${d.c}">${ico(d.id)}</span><span><b>${esc(d.n)}</b><small>${esc(d.a)}</small></span></div><div class="chips">${d.m.map(m=>`<span>${esc(m[0])}</span>`).join('')}</div><div class="st${d.id==='bt'?' w':''}"><i></i>${d.id==='bt'?'Agent đang xử lý 1 sự cố':'Agent đang trực'}</div></a>`;
+const hr=new Date().getHours(),greet=hr<11?'Chào buổi sáng':hr<14?'Chào buổi trưa':hr<18?'Chào buổi chiều':'Chào buổi tối';
+
+function vHome(){
+ return `<section class="hero">
+ <div class="tx">
+  <h1>${greet}, toàn bộ nhà máy trong một màn hình</h1>
+  <p>9 phân hệ phòng ban, mỗi phân hệ có một AI-Agent riêng. Các agent tự trao đổi, phản biện nhau bằng số liệu và chỉ trình anh/chị những việc cần quyết.</p>
+  <div class="hi"><a class="btn" href="#hanh-trinh">Xem hành trình HĐQT</a><a class="btn g" href="#phan-he">Mở phân hệ phòng ban</a><a class="btn g" href="#jarvis">Hỏi Jarvis</a><a class="btn g" href="#agent">Xem agent phản biện</a></div>
+ </div>
+ <div class="art"><div class="stage" role="img" aria-label="Minh họa cây cầu với bốn dòng sản phẩm của Daechang">${bridge()}
+  <span class="lb o" style="left:36.2%;top:60.5%">Gối cầu</span>
+  <span class="lb" style="left:57.5%;top:52%">Khe co giãn</span>
+  <span class="lb" style="left:84%;top:34.5%">Tường chống ồn</span>
+  <span class="lb" style="left:17%;top:30%">Lưới chống xói</span>
+ </div></div>
+ </section>
+ <div class="sec"><div class="kpis">${[['Sản lượng tuần','92%','+4% so với tuần trước','up'],['Đơn trễ hạn','3','giảm 1','up'],['Chờ anh/chị duyệt','7','4 việc gấp','dn'],['Agent đang làm việc','10/10','1 đang xử lý sự cố','']].map(k=>`<div class="kpi"><span>${k[0]}</span><strong>${k[1]}</strong><em class="${k[3]}">${k[2]}</em></div>`).join('')}</div><p class="note" style="margin-top:8px">Số liệu mẫu để minh họa giao diện.</p></div>
+ <div class="two" style="margin-top:14px">
+  <div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h2>Hộp duyệt</h2><span class="note">Đã qua phản biện của agent</span></div>
+  <ul class="ap">${AP.map((a,i)=>`<li id="ap${i}"><span class="ic" style="background:${by[a[0]].c};width:38px;height:38px">${ico(a[0],20)}</span><div><b>${esc(a[1])}</b><div class="note">${esc(by[a[0]].n)} · ${esc(a[2])}</div></div><button class="ok" data-ap="${i}">Duyệt</button></li>`).join('')}</ul></div>
+  <div class="card"><h2>Hôm nay của agent</h2><div class="bars">${[['Phiếu việc',64,'var(--brand)'],['Phản biện',38,'var(--acc)'],['Bài học mới',12,'#8b5cf6'],['Báo cáo tự động',21,'var(--ok)']].map(r=>`<div class="r"><span>${r[0]}</span><span class="t"><i style="width:${r[1]/64*100}%;background:${r[2]}"></i></span><span class="v">${r[1]}</span></div>`).join('')}</div><p class="note" style="margin-top:12px">Một phiếu việc có thể sinh ra nhiều phản biện từ các phòng liên quan.</p></div>
+ </div>
+ <div class="sec"><div class="hd"><h2>Phân hệ phòng ban</h2><a href="#phan-he">Xem cả 9 phân hệ</a></div><div class="grid">${D.slice(0,6).map(modCard).join('')}</div></div>
+ <div class="sec grid">${[['#hanh-trinh','flag','Hành trình HĐQT','Đánh giá, chia việc theo ưu tiên, lộ trình vận hành'],['#san-pham','box','Sản phẩm','Gối cầu, khe co giãn, tường chống ồn, lưới chống xói'],['#agent','net','Trung tâm AI-Agent','Sơ đồ mạng và mô phỏng phản biện'],['#so-do','map','Sơ đồ & nhận diện','Cấu trúc website, màu, chữ, lộ trình']].map(x=>`<a class="card mod" href="${x[0]}"><div class="r"><span class="ic" style="background:var(--brand)">${ico(x[1])}</span><span><b>${x[2]}</b><small>${x[3]}</small></span></div></a>`).join('')}</div>`;
+}
+function vMods(){return `<h1>Phân hệ phòng ban</h1><p class="note">Trong một phân hệ, vuốt ngang hoặc bấm phím ← → để sang phòng kế bên.</p><div class="grid" style="margin-top:16px">${D.map(modCard).join('')}</div>`}
+
+let curMod=0;
+function vDept(id){
+ const i=D.findIndex(d=>d.id===id),d=D[i],m=d.m[curMod]||d.m[0];
+ const mx=Math.max(100,...d.b[1].map(r=>r[1]));
+ return `<section class="dhd" style="background:linear-gradient(135deg,${d.c},color-mix(in srgb,${d.c} 55%,#000))">
+  <div><div style="display:flex;gap:12px;align-items:center;margin-bottom:10px"><span class="ic" style="background:#ffffff26">${ico(d.id)}</span><span>${esc(d.a)} · đang trực</span></div>
+  <h1 style="margin:0">${esc(d.n)}</h1><p>${d.m.length} module · trao đổi chính với ${TALK[d.id].map(t=>esc(by[t].s)).join(', ')}</p>
+  <div class="dots">${D.map((x,j)=>`<a href="#pb-${x.id}" class="${j===i?'on':''}" aria-label="${esc(x.n)}"></a>`).join('')}</div></div>
+  <div class="nx"><button id="prv" aria-label="Phòng trước">‹</button><button id="nxt" aria-label="Phòng sau">›</button></div>
+ </section>
+ <div class="sub" role="tablist">${d.m.map((x,j)=>`<button role="tab" data-m="${j}" class="${j===curMod?'on':''}" aria-selected="${j===curMod}">${esc(x[0])}</button>`).join('')}</div>
+ <div class="kpis" style="margin-top:14px">${d.k.map(k=>`<div class="kpi"><span>${esc(k[0])}</span><strong>${esc(k[1])}</strong><em class="${k[3]}">${esc(k[2])}</em></div>`).join('')}</div>
+ <div class="two">
+  <div class="card"><h2>${esc(m[0])}</h2><p>${esc(m[1])}</p><ul class="feat">${m[2].map(f=>`<li>${esc(f)}</li>`).join('')}</ul>
+   <h3 style="margin-top:18px">${esc(d.b[0])}</h3><div class="bars">${d.b[1].map(r=>{const v=d.b[2]===''?r[1]/Math.max(...d.b[1].map(x=>x[1]))*100:r[1]/mx*100;return `<div class="r"><span>${esc(r[0])}</span><span class="t"><i style="width:${v}%;background:${d.b[2]==='%'&&r[1]<60?'var(--acc)':d.c}"></i></span><span class="v">${r[1]}${esc(d.b[2])}</span></div>`}).join('')}</div>
+   <p class="note" style="margin-top:10px">Số liệu mẫu.</p></div>
+  <div class="card"><h2>Hỏi ${esc(d.a)}</h2><div class="chat" id="chat"><div class="msg a">Chào anh/chị, tôi theo dõi toàn bộ phân hệ ${esc(d.s)}. Chọn một câu hỏi bên dưới.</div></div><div class="qs" style="margin-top:12px">${d.q.map((q,j)=>`<button data-q="${j}">${esc(q[0])}</button>`).join('')}</div><p style="margin:12px 0 0"><a href="#jarvis">Câu hỏi khác? Hỏi Jarvis</a></p></div>
+ </div>`;
+}
+function bindDept(id){
+ const d=by[id];
+ $('prv').onclick=()=>go(-1);$('nxt').onclick=()=>go(1);
+ document.querySelectorAll('.sub button').forEach(b=>b.onclick=()=>{curMod=+b.dataset.m;render(true)});
+ document.querySelectorAll('.qs button').forEach(b=>b.onclick=()=>{const q=d.q[+b.dataset.q],c=$('chat');const u=document.createElement('div');u.className='msg u';u.textContent=q[0];const a=document.createElement('div');a.className='msg a';a.textContent=q[1];c.append(u,a);b.remove()});
+}
+function go(s){const r=route();if(!r.startsWith('pb-'))return;const i=D.findIndex(d=>'pb-'+d.id===r);if(i<0)return;curMod=0;nav('#pb-'+D[(i+s+D.length)%D.length].id)}
+
+/* ===== trung tâm agent ===== */
+const K={de:['Đề xuất',''],pb:['Phản biện','k-pb'],sua:['Sửa đổi','k-sua'],duyet:['Duyệt','k-duyet'],hoc:['Bài học','k-hoc']};
+const SC=[
+{n:'Đơn gấp: 120 gối chậu giao trong 21 ngày',s:[['kd','dp','de','Dự án cầu vượt cần 120 gối chậu GC-1500, giao trong 21 ngày.'],['kt','sx','de','BOM rev A: mỗi gối 2 nguyên công phay, khoảng 4,5 giờ máy CNC.'],['sx','dp','de','Cần 540 giờ máy, đang có 864 giờ nếu ưu tiên. Khả thi.'],['kho','sx','pb','Thép tấm 60 mm chỉ đủ cho 70 gối; nhà cung cấp cần 10 ngày.'],['qc','sx','pb','Thử tải mỗi lô 2 ngày; phải chừa 3 ngày cuối cho QC.'],['bt','sx','pb','CNC-02 đến hạn bảo dưỡng ngày 12; nên làm sớm.'],['sx','dp','sua','Phương án B: giao 2 đợt (70 gối ngày 14, 50 gối ngày 21), bảo dưỡng CNC-02 trước.'],['tc','dp','pb','Giá thành tăng khoảng 6,5%; nên thu phụ phí giao nhanh.'],['dp','dh','de','Trình phương án B, điểm tin cậy 0,82.'],['dh','dp','duyet','Duyệt phương án B.'],['dp','dp','hoc','Đơn gối chậu trên 100 cái: hỏi Kho về thép tấm ngay bước đầu.']]},
+{n:'Máy CNC-03 dừng đột xuất',s:[['sx','bt','de','CNC-03 lỗi trục Z, dừng lúc 9:40.'],['bt','dp','de','Hỏng encoder; thay mất 2 ngày, khoảng 18 triệu.'],['kt','sx','de','Chuyển chương trình Fanuc sang CNC-01, đã chỉnh offset dao.'],['qc','kt','pb','Đổi máy phải kiểm tra lần đầu (FAI) trước khi chạy loạt.'],['tc','bt','pb','Encoder hỏng lần 2 trong 6 tháng; nên thay cả cụm.'],['bt','dp','sua','Thay cả cụm servo, 3 ngày, đặt thêm encoder dự phòng.'],['sx','kd','pb','Đơn khe co giãn có thể trễ 1 ngày; báo khách sớm.'],['dh','dp','duyet','Duyệt thay cụm servo.'],['dp','dp','hoc','Hỏng lặp lại 2 lần trong 6 tháng: thay cụm, không thay lẻ.']]},
+{n:'NCR: khe co giãn lệch kích thước',s:[['qc','dp','de','8 modul lệch 2,5 mm, vượt dung sai ±1,5 mm.'],['kt','qc','de','Bản vẽ rev C đúng; xưởng dùng rev B.'],['sx','qc','pb','Lệnh SX phát hành trước khi rev C được duyệt.'],['kho','qc','de','Đã cách ly 8 modul.'],['dp','kt','sua','CAPA: khóa lệnh SX khi bản vẽ đang sửa.'],['ns','sx','de','Đào tạo lại quy trình kiểm soát bản vẽ tuần tới.'],['tc','dp','pb','Làm mới 8 modul tốn khoảng 24 triệu; xem xét sửa nguội.'],['dh','dp','duyet','Duyệt: sửa 6, làm mới 2 modul.'],['dp','dp','hoc','Đổi bản vẽ phải tự báo tới lệnh SX đang mở.']]}
+];
+function vAgent(){
+ return `<h1>Trung tâm AI-Agent</h1><p>Bấm một phòng để xem các phòng nó hay trao đổi. Chọn tình huống rồi bấm chạy để xem agent phản biện nhau trên sơ đồ.</p>
+ <div class="two" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start">
+  <div class="card"><div class="net" id="net"><svg viewBox="0 0 100 100" preserveAspectRatio="none" id="lines" aria-hidden="true"></svg></div><div class="note" id="ninfo" style="text-align:center;margin-top:6px">Agent Điều phối nối với cả 9 phòng.</div></div>
+  <div class="card"><label for="sc" class="note">Tình huống</label><select id="sc">${SC.map((s,i)=>`<option value="${i}">${esc(s.n)}</option>`).join('')}</select>
+  <div class="ctl"><button class="b1" id="play">Chạy tự động</button><button class="b2" id="step">Từng bước</button><button class="b2" id="reset">Làm lại</button></div>
+  <ol class="log" id="log"><li class="note" style="border:0;background:none">Chưa chạy.</li></ol><p class="note" style="margin-top:8px">Kịch bản mẫu, số liệu minh họa.</p></div>
+ </div>`;
+}
+const sim={i:0,t:null};
+function bindAgent(){
+ clearInterval(sim.t);sim.t=null;sim.i=0;
+ const pos={dp:[50,50]};D.forEach((d,i)=>{const a=-Math.PI/2+i*2*Math.PI/D.length;pos[d.id]=[50+38*Math.cos(a),50+38*Math.sin(a)]});
+ const pairs=new Set();D.forEach(d=>{pairs.add(['dp',d.id].sort().join('-'));TALK[d.id].forEach(t=>pairs.add([d.id,t].sort().join('-')))});
+ $('lines').innerHTML=[...pairs].map(p=>{const[a,b]=p.split('-');return `<line id="L-${p}" x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}"/>`}).join('');
+ $('net').insertAdjacentHTML('beforeend',[HUB,...D].map(x=>`<button class="node${x.id==='dp'?' hub':''}" id="N-${x.id}" style="left:${pos[x.id][0]}%;top:${pos[x.id][1]}%">${esc(x.s)}<small>${x.id==='dp'?'+ kho tri thức':'Agent'}</small></button>`).join(''));
+ const edge=(a,b,c)=>{const l=$('L-'+[a,b].sort().join('-'));if(l)l.classList.add(c)};
+ const clear=()=>{document.querySelectorAll('.net line').forEach(l=>l.classList.remove('on','crit'));document.querySelectorAll('.node').forEach(n=>n.classList.remove('lit','crit','sel'))};
+ $('net').onclick=e=>{const b=e.target.closest('.node');if(!b||sim.t)return;const id=b.id.slice(2);clear();b.classList.add('sel');const t=id==='dp'?D.map(d=>d.id):TALK[id];t.forEach(x=>edge(id,x,'on'));$('ninfo').textContent=id==='dp'?'Agent Điều phối nối với cả 9 phòng.':`${by[id].a} trao đổi chính với: ${t.map(x=>by[x].s).join(', ')}.`};
+ const stop=()=>{clearInterval(sim.t);sim.t=null;if($('play'))$('play').textContent='Chạy tự động'};
+ const reset=()=>{stop();sim.i=0;clear();$('log').innerHTML='<li class="note" style="border:0;background:none">Chưa chạy.</li>'};
+ const next=()=>{if(!$('log')){stop();return}const s=SC[$('sc').value].s;if(sim.i>=s.length){stop();return}if(sim.i===0)$('log').innerHTML='';
+  const[f,to,k,txt]=s[sim.i++];clear();edge(f,to,k==='pb'?'crit':'on');$('N-'+f).classList.add(k==='pb'?'crit':'lit');if(to!==f)$('N-'+to).classList.add('lit');
+  const li=document.createElement('li');li.className=K[k][1];li.innerHTML=`<div class="who"><b>${K[k][0]}</b>${esc(by[f].a)} → ${esc(to===f?'Kho tri thức':by[to].a)}</div>`;li.append(document.createTextNode(txt));$('log').append(li);$('log').scrollTop=$('log').scrollHeight;
+  if(sim.i>=s.length)stop()};
+ $('play').onclick=()=>{if(sim.t){stop();return}if(sim.i>=SC[$('sc').value].s.length)reset();$('play').textContent='Tạm dừng';next();sim.t=setInterval(next,1500)};
+ $('step').onclick=()=>{if(sim.t)stop();if(sim.i>=SC[$('sc').value].s.length)reset();next()};
+ $('reset').onclick=reset;$('sc').onchange=reset;
+}
+
+/* ===== sơ đồ & nhận diện ===== */
+function vMap(){
+ const P=[['Tổng quan','Bản tin sáng, KPI, hộp duyệt, lối vào phân hệ'],['Hành trình HĐQT','Đánh giá mức sẵn sàng, chia việc theo ưu tiên, lộ trình và phiếu ý kiến'],['Phân hệ phòng ban','9 phân hệ, mỗi phân hệ 4 module và một agent'],['Trung tâm AI-Agent','Sơ đồ mạng, nhật ký phiếu việc, mô phỏng phản biện'],['Sản phẩm & Jarvis','4 dòng sản phẩm, yêu cầu báo giá, trợ lý Jarvis hỏi đáp chuyên sâu'],['Kho tri thức','SOP, tiêu chuẩn, bài học rút ra từ mỗi phiếu'],['Báo cáo & Họp','Báo cáo tự động, biên bản, việc sau họp'],['Quản trị','Phân quyền, kết nối Zalo, Drive, ERP, máy CNC'],['Tài khoản','Hồ sơ, thông báo, chọn giao diện sáng, tối hoặc tự động']];
+ return `<h1>Sơ đồ website và bộ nhận diện</h1>
+ <div class="sec" style="margin-top:16px"><h2>${P.length} khu vực chính</h2><div class="grid">${P.map((p,i)=>`<div class="card"><span class="note">Khu vực ${i+1}</span><h3>${p[0]}</h3><p style="margin:0;font-size:15px">${p[1]}</p></div>`).join('')}</div></div>
+ <div class="two sec" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start">
+  <div class="card"><h2>Bộ nhận diện</h2><p>Xanh cobalt là màu chủ đạo, gợi thép và công trình giao thông. Đỏ cam tín hiệu chỉ dùng cho cảnh báo và hai gối cầu trong logo. Mỗi phòng ban có một màu riêng để nhận ra ngay khi chuyển phân hệ.</p>
+  <ul class="pal">${[['#1240e0','Cobalt Daechang'],['#0a2a9e','Cobalt đậm'],['#ff5a36','Đỏ cam tín hiệu'],['#eef2ff','Nền nhạt'],['#0b0d14','Mực'],['#12a150','Đạt, tăng']].map(c=>`<li><i style="background:${c[0]}"></i><span><b>${c[1]}</b><br>${c[0]}</span></li>`).join('')}</ul>
+  <h3 style="margin-top:18px">Kiểu chữ</h3><p style="font:800 26px/1.2 'Be Vietnam Pro';margin:0">Be Vietnam Pro: Gối cầu, khe co giãn</p><p style="margin-top:6px">Tiêu đề dùng Be Vietnam Pro, font thiết kế riêng cho dấu tiếng Việt. Nội dung và số liệu dùng Inter, rõ trên iOS, Windows và Android.</p>
+  <p class="note">Nếu Daechang đã có mã màu logo chính thức, chỉ cần thay một biến màu là cả giao diện đổi theo.</p></div>
+  <div class="card"><h2>Cử chỉ và phím tắt</h2><div class="gest">${[['Vuốt trái / phải','Sang phòng ban kế bên (iPhone, iPad, Android, màn cảm ứng Windows)'],['← →','Chuyển phòng ban bằng bàn phím'],[mac?'⌘ K':'Ctrl K','Tìm nhanh mọi phân hệ, module, agent'],['/','Mở tìm nhanh'],['↑ ↓ Enter','Chọn kết quả tìm'],['Esc','Đóng hộp tìm']].map(g=>`<div><kbd>${g[0]}</kbd><span>${g[1]}</span></div>`).join('')}</div>
+  <h3 style="margin-top:18px">Theo nền tảng</h3><ul class="feat"><li>iPhone, iPad: thanh tab dưới kiểu iOS, chừa vùng tai thỏ và thanh home, nền kính mờ.</li><li>Windows, Mac: thanh bên cố định, phím tắt, hiệu ứng chuyển trang mượt trên Edge, Chrome, Safari.</li><li>Android: cùng bố cục điện thoại; nút Back của hệ thống quay đúng trang trước.</li><li>Sáng, tối tự theo cài đặt của máy, hoặc chọn trong menu tài khoản (nút chữ L).</li></ul></div>
+ </div>
+ <div class="sec card"><h2>Lộ trình 24 tuần</h2><p class="note">Khớp với 3 giai đoạn đầu trong Hành trình HĐQT; giai đoạn 4 chạy liên tục sau tuần 24.</p><div class="road">${[['Chuẩn bị dữ liệu, đo nền',1,2],['GĐ1 · Thí điểm Kinh doanh, Sản xuất',1,8],['GĐ2 · Mở rộng Kho, QA/QC, Bảo trì',9,16],['GĐ3 · Toàn nhà máy',17,24]].map(r=>`<div class="r"><b>${r[0]}</b><div class="trk"><span style="left:${(r[1]-1)/24*100}%;width:${(r[2]-r[1]+1)/24*100}%">Tuần ${r[1]}–${r[2]}</span></div></div>`).join('')}</div></div>`;
+}
+
+/* ===== hình cây cầu ===== */
+function bridge(){
+ return `<svg viewBox="0 0 800 400" aria-hidden="true">
+ <defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a56e8"/><stop offset="1" stop-color="#0a2a9e"/></linearGradient>
+ <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8f4ff" stop-opacity=".9"/><stop offset="1" stop-color="#9cc4ff" stop-opacity=".6"/></linearGradient>
+ <pattern id="mesh" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H12M0 0V12" stroke="#c9d6ff" stroke-width="1.6"/></pattern></defs>
+ <circle cx="250" cy="70" r="30" fill="#fff" opacity=".5"/>
+ <path d="M0 250 Q160 190 320 235 T640 215 T800 230 V400 H0Z" fill="#7d9cf7" opacity=".55"/>
+ <path d="M0 275 Q200 240 420 270 T800 255 V400 H0Z" fill="#5f84f2" opacity=".6"/>
+ <rect y="315" width="800" height="85" fill="url(#w)"/>
+ <path d="M0 332 Q100 324 200 332 T400 332 T600 332 T800 332" stroke="#8fb0ff" stroke-width="2" fill="none" opacity=".6"/>
+ <path d="M0 120 Q30 96 70 108 L215 345 L0 345Z" fill="#3a3f52"/><path d="M70 108 L215 345 L170 345 L40 120Z" fill="url(#mesh)"/><path d="M70 108 L215 345" stroke="#ffb020" stroke-width="3"/><g fill="#ffb020"><circle cx="70" cy="108" r="5"/><circle cx="115" cy="182" r="4"/><circle cx="160" cy="256" r="4"/></g>
+ <path d="M640 296 L800 296 L800 345 L595 345Z" fill="#3a3f52"/>
+ <rect x="270" y="262" width="40" height="84" fill="#e8ecf8"/><rect x="270" y="262" width="12" height="84" fill="#c3cbe3"/>
+ <rect x="520" y="262" width="40" height="84" fill="#e8ecf8"/><rect x="520" y="262" width="12" height="84" fill="#c3cbe3"/>
+ <rect x="266" y="246" width="48" height="16" rx="3" fill="#ff5a36"/><rect x="516" y="246" width="48" height="16" rx="3" fill="#ff5a36"/>
+ <rect x="266" y="246" width="48" height="5" rx="2" fill="#ffb09c"/><rect x="516" y="246" width="48" height="5" rx="2" fill="#ffb09c"/>
+ <rect x="0" y="222" width="800" height="24" fill="#f4f6fc"/><rect x="0" y="238" width="800" height="8" fill="#c3cbe3"/>
+ <rect x="0" y="216" width="800" height="7" fill="#0b0d14"/>
+ <rect x="447" y="214" width="30" height="12" fill="#ff5a36" opacity=".25"/>
+ <g fill="#0b0d14"><rect x="450" y="212" width="3" height="14"/><rect x="456" y="212" width="3" height="14"/><rect x="462" y="212" width="3" height="14"/><rect x="468" y="212" width="3" height="14"/></g>
+ <g>${Array.from({length:9},(_,i)=>`<rect x="${562+i*27}" y="148" width="24" height="68" fill="url(#gl)" stroke="#fff" stroke-width="1.5"/>`).join('')}<rect x="558" y="143" width="244" height="6" fill="#0b0d14"/></g>
+ <g transform="translate(140 184)"><rect width="78" height="30" rx="4" fill="#fff"/><rect x="78" y="8" width="28" height="22" rx="3" fill="#ff5a36"/><rect x="84" y="12" width="14" height="8" rx="1" fill="#bcd0ff"/><circle cx="18" cy="31" r="7" fill="#0b0d14"/><circle cx="60" cy="31" r="7" fill="#0b0d14"/><circle cx="92" cy="31" r="7" fill="#0b0d14"/></g>
+ </svg>`;
+}
+
+/* ===== sản phẩm ===== */
+const PR=[
+{id:'goi',n:'Gối cầu',c:'#ff5a36',url:'https://daechangvietnam.com/danh-muc-san-pham/goi-cau/',
+ h:'Gối cầu truyền đúng tải trọng, để cây cầu chuyển vị an toàn suốt vòng đời',
+ d:'Gối cầu là điểm tựa giữa kết cấu nhịp và mố, trụ. Nó phải đỡ toàn bộ tải trọng xe và bản thân cầu, đồng thời cho dầm xoay và trượt khi nhiệt độ thay đổi, bê tông co ngót, từ biến hay khi có động đất. Một gối chọn sai hoặc gia công kém sẽ làm nứt đầu dầm, lệch mặt cầu và kéo theo chi phí sửa chữa lớn. Daechang sản xuất gối chậu, gối chỏm cầu, gối đĩa, gối cao su và gối cách chấn theo đúng hồ sơ thiết kế của từng dự án.',
+ t:[['Gối chậu thép','Tấm cao su chịu nén nằm kín trong chậu thép, chịu tải đứng lớn với kích thước gọn. Có loại cố định, di động một hướng và di động mọi hướng.'],['Gối chỏm cầu và gối chỏm cải tiến','Mặt cầu lồi lõm trượt trên nhau cho góc xoay lớn theo mọi phương, hợp với cầu nhịp lớn, cầu cong và cầu chịu tải nặng.'],['Gối chỏm cầu đường sắt (RSB)','Gối chỏm cầu dành cho cầu đường sắt và đường sắt đô thị, chịu tải trọng động lặp lại lớn.'],['Gối đĩa','Đĩa polyurethane chịu nén truyền tải đứng và cho góc xoay, kết cấu gọn, ít chi tiết.'],['Gối cao su','Gối cao su cốt bản thép cho cầu nhịp nhỏ và trung bình, lắp đặt đơn giản, giá thành hợp lý.'],['Gối cách chấn','Gối cao su lõi chì (LRB), cao su giảm chấn siêu cao (HDRB), cao su cốt bản thép (SRB) và con lắc trượt (SPI) cho công trình cần chống động đất.']],
+ b:[['Đúng tải trọng thiết kế','Mỗi gối được tính chọn theo tải đứng, tải ngang, góc xoay và chuyển vị của chính công trình, không dùng mẫu đại trà.'],['Trượt êm, ma sát thấp','Mặt trượt PTFE trên thép không gỉ giúp dầm co giãn tự do, giảm lực đẩy truyền xuống mố trụ.'],['Bền ngoài trời','Thép được xử lý bề mặt và sơn phủ chống ăn mòn; cao su chọn loại chịu lão hóa, chịu nhiệt.'],['Có hồ sơ cho từng lô','Thử tải, kiểm tra kích thước và hồ sơ chất lượng đi kèm khi giao hàng.']],
+ u:['Cầu dầm bê tông, cầu dầm thép','Cầu cạn, nút giao, đường sắt đô thị','Thay thế gối cũ khi sửa chữa cầu'],
+ cta:'Gửi bản vẽ, nhận đề xuất gối và báo giá',jq:'Khi nào nên chọn gối chậu, khi nào chọn gối chỏm cầu?'},
+{id:'khe',n:'Khe co giãn',c:'#1240e0',url:'https://daechangvietnam.com/danh-muc-san-pham/khe-co-gian/',
+ h:'Khe co giãn giữ mặt cầu liền mạch, xe chạy êm và kết cấu được bảo vệ',
+ d:'Mỗi ngày, mặt cầu dài ra rồi ngắn lại theo nhiệt độ. Khe co giãn đặt ở đầu nhịp để hấp thụ chuyển vị đó mà vẫn cho xe chạy qua êm thuận. Khe tốt thì kín nước, không kêu, không bong bật; khe kém làm hỏng mặt đường, rò nước xuống gối và đầu dầm. Daechang chế tạo khe co giãn theo đúng biên độ chuyển vị và tải trọng của dự án.',
+ t:[['Khe răng lược','Các răng thép đan vào nhau, chắc chắn, hợp với chuyển vị trung bình và lớn.'],['Khe dạng mô đun','Nhiều dầm biên và dầm giữa ghép lại, đáp ứng chuyển vị rất lớn của cầu nhịp dài.'],['Khe mô đun dạng xoay','Dầm giữa đặt trên hệ xoay, chịu được chuyển vị theo nhiều phương, hợp với cầu cong, cầu xiên và cầu dây văng.'],['Khe ray đơn','Một dải cao su kín nước kẹp giữa hai ray thép biên, cho chuyển vị nhỏ, thi công nhanh.'],['Khe cao su đàn hồi','Khối cao su cốt thép bắt bu lông vào mặt cầu, êm và kín nước cho chuyển vị nhỏ đến trung bình.']],
+ b:[['Hấp thụ đúng biên độ','Thiết kế theo tổng chuyển vị do nhiệt, co ngót, từ biến và chuyển vị đặc biệt của công trình.'],['Xe chạy êm, giảm ồn','Mặt khe phẳng với mặt đường, giảm va đập và tiếng ồn khi bánh xe đi qua.'],['Kín nước','Dải cao su chắn nước bảo vệ gối cầu và đầu dầm khỏi nước mưa, muối, bùn đất.'],['Dễ bảo trì','Các chi tiết hao mòn có thể thay thế riêng, không phải phá dỡ cả khe.']],
+ u:['Cầu đường bộ, cầu cao tốc','Cầu nhịp dài, cầu dây văng','Cải tạo khe cũ bị hư hỏng'],
+ cta:'Gửi số liệu chuyển vị, nhận phương án khe',jq:'Cách tính chuyển vị nhiệt để chọn khe co giãn cho cầu dài 120 m?'},
+{id:'tco',n:'Tường chống ồn',c:'#0e7a4f',url:'https://daechangvietnam.com/danh-muc-san-pham/tuong-chong-on/',
+ h:'Tường chống ồn trả lại sự yên tĩnh cho khu dân cư ven tuyến',
+ d:'Đường cao tốc và đường sắt mở ra mang theo tiếng ồn liên tục, ngày lẫn đêm. Tường chống ồn chặn và hấp thụ sóng âm ngay tại nguồn, giúp dự án đáp ứng yêu cầu môi trường và giữ quan hệ tốt với cộng đồng. Daechang cung cấp hệ tường lắp ghép gồm cột, tấm và phụ kiện, tính theo vị trí, chiều cao và nguồn ồn cụ thể.',
+ t:[['Tấm tiêu âm kim loại dạng lượn sóng','Tấm kim loại đục lỗ có lõi vật liệu hút âm, giảm cả tiếng ồn phản xạ sang phía bên kia đường.'],['Tấm tiêu âm nhựa tổng hợp','Nhẹ, không gỉ, bền màu, hợp với đoạn tuyến ven biển và khu vực ăn mòn cao.'],['Tấm trong suốt (phẳng, dạng cong, thay được mặt trước)','Giữ tầm nhìn cho người đi đường và cư dân, hợp với cầu và đoạn cần thông thoáng; loại thay mặt trước giúp bảo trì nhanh.'],['Tường vật liệu gỗ và kết hợp gỗ, trong suốt','Hài hòa cảnh quan cho khu dân cư, công viên, khu du lịch.'],['Hầm chống ồn (loại CT)','Bao kín tuyến đường đi qua sát khu dân cư, giảm ồn mạnh hơn tường đứng.'],['Móng tường HP-Wall và lớp phủ polyurea','Giải pháp nền móng cột tường và lớp phủ bảo vệ hệ đỡ, giúp lắp nhanh và bền hơn.']],
+ b:[['Giảm ồn theo tính toán','Chiều cao và loại tấm được chọn theo mô phỏng nguồn ồn và vị trí khu dân cư cần bảo vệ.'],['Chịu gió, bền thời tiết','Kết cấu cột và liên kết tính cho tải gió của tuyến; vật liệu chống ăn mòn.'],['Lắp ghép nhanh','Tấm dạng modul lắp vào cột, thi công gọn, ít ảnh hưởng giao thông.'],['Đẹp cảnh quan','Chọn màu sắc, xen tấm trong suốt để tuyến đường không bị nặng nề.']],
+ u:['Đường cao tốc qua khu dân cư','Cầu vượt, đường trên cao','Đường sắt đô thị, khu công nghiệp'],
+ cta:'Gửi mặt bằng tuyến, nhận phương án tường',jq:'Tường chống ồn nên dùng tấm hấp thụ hay tấm phản xạ?'},
+{id:'luoi',n:'Lưới chống xói',c:'#b45309',
+ h:'Lưới chống xói giữ sườn núi đứng vững qua từng mùa mưa',
+ d:'Trên các tuyến đường đèo và đường cao tốc qua vùng núi, mỗi mùa mưa là một mùa lo: nước mặt cuốn trôi lớp đất mặt, đá vụn lăn xuống, mái taluy sạt dần từng mảng. Lưới chống xói Daechang được trải phủ và neo trực tiếp lên sườn núi, ôm sát mặt mái dốc để giữ đất đá tại chỗ, tạo khung cho cỏ và cây bụi bám rễ. Lưới được sản xuất theo kích thước mái dốc, quy cách dây và lớp bảo vệ phù hợp điều kiện từng công trình.',
+ t:[['Lưới phủ mái dốc','Trải buông từ đỉnh mái, neo ở mép trên; giữ đá vụn trượt sát mặt mái và dẫn xuống chân thay vì văng ra đường.'],['Lưới neo gia cố','Ép sát mặt mái bằng hệ neo và cáp thép theo lưới ô vuông; giữ lớp đất đá phong hoá bề mặt không bong tróc.']],
+ b:[['Giảm sạt lở bề mặt','Lưới ôm sát mái dốc, hạn chế đất đá bong tróc và trôi theo nước mưa xuống mặt đường.'],['An toàn cho người và xe','Đá vụn bị giữ trên mái hoặc dẫn xuống chân, giảm nguy cơ đá rơi ra làn xe và chi phí dọn dẹp sau mưa.'],['Thân thiện, phủ xanh được','Mắt lưới để nước thấm và cho cỏ, cây bụi mọc xuyên qua, rễ cây dần cùng lưới giữ đất.'],['Thi công nhanh trên địa hình khó','Lưới cuộn nhẹ, chở được đến sườn núi dốc; lắp bằng neo và cáp, không cần đổ bê tông khối lớn.']],
+ u:['Mái taluy dương đường đèo, đường cao tốc qua núi','Sườn núi phía trên cửa hầm và đầu cầu','Mái dốc khu mỏ, thủy điện, khu dân cư chân núi'],
+ cta:'Gửi khảo sát mái dốc, nhận phương án lưới',jq:'Mái taluy đường đèo nên dùng lưới phủ hay lưới neo gia cố?'}
+];
+const pic={
+goi:'<rect x="20" y="96" width="160" height="16" rx="2" fill="#c3cbe3"/><path d="M40 96V56h120v40" fill="#e8ecf8" stroke="#545c72" stroke-width="2"/><rect x="52" y="60" width="96" height="30" fill="#0b0d14" opacity=".8"/><rect x="48" y="40" width="104" height="16" fill="#ff5a36"/><rect x="30" y="28" width="140" height="12" rx="2" fill="#c3cbe3"/><rect x="48" y="40" width="104" height="4" fill="#fff" opacity=".7"/>',
+khe:'<rect x="10" y="70" width="80" height="30" fill="#3a3f52"/><rect x="110" y="70" width="80" height="30" fill="#3a3f52"/>'+[0,1,2,3,4].map(i=>`<rect x="${60+i*16}" y="62" width="10" height="16" fill="#1240e0"/><rect x="${68+i*16}" y="78" width="10" height="16" fill="#8eaaff"/>`).join('')+'<rect x="10" y="58" width="180" height="6" fill="#545c72"/>',
+tco:[0,1,2,3,4].map(i=>`<rect x="${18+i*34}" y="30" width="30" height="70" fill="${i==2?'#bfe0ff':'#0e7a4f'}" opacity="${i==2?.8:1}"/><rect x="${16+i*34}" y="26" width="4" height="78" fill="#0b0d14"/>`).join('')+'<rect x="186" y="26" width="4" height="78" fill="#0b0d14"/><rect x="10" y="104" width="182" height="8" fill="#c3cbe3"/>',
+luoi:'<defs><pattern id="hx" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0h10v10" fill="none" stroke="#b45309" stroke-width="1.3"/></pattern></defs><path d="M30 120 140 22 200 14 200 120Z" fill="#8a6a3d" opacity=".45"/><path d="M30 120 140 22 200 14 200 30 150 36 52 120Z" fill="url(#hx)"/><path d="M30 120 140 22 200 14" stroke="#b45309" stroke-width="2.5" fill="none"/><g fill="#1240e0"><circle cx="140" cy="22" r="3.5"/><circle cx="170" cy="18" r="3.5"/><circle cx="112" cy="47" r="3"/><circle cx="85" cy="71" r="3"/><circle cx="58" cy="95" r="3"/></g><path d="M66 86l3-7 3 7M98 58l3-7 3 7M124 35l3-7 3 7" stroke="#12a150" stroke-width="2" fill="none"/><path d="M0 122h200" stroke="#555" stroke-width="5"/>'
+};
+let prSel=0;
+function vProd(){
+ const p=PR[prSel];
+ return `<section class="phero"><div><h1>Giải pháp kết cấu và an toàn cho cầu, đường cao tốc và đường qua núi</h1><p>Gối cầu, khe co giãn, tường chống ồn và lưới chống xói được sản xuất tại nhà máy Daechang Vietnam theo bản vẽ của từng dự án. Từ lúc nhận hồ sơ đến khi giao hàng, mỗi đơn hàng có kỹ sư và AI-Agent theo dõi tiến độ, chất lượng.</p>
+ <div class="hi"><a class="btn" href="#bao-gia" id="toq">Yêu cầu báo giá</a><a class="btn g" href="#jarvis">Hỏi Jarvis về kỹ thuật</a></div></div></section>
+ <div class="sub" role="tablist" style="margin-top:16px">${PR.map((x,j)=>`<button role="tab" data-p="${j}" class="${j===prSel?'on':''}" aria-selected="${j===prSel}">${esc(x.n)}</button>`).join('')}</div>
+ <article class="prod2">
+  <div class="pv" style="--pc:${p.c}"><svg viewBox="0 0 200 130" aria-hidden="true">${pic[p.id]}</svg><span>${esc(p.n)}</span></div>
+  <div><h2>${esc(p.h)}</h2><p>${esc(p.d)}</p>
+  <div class="types">${p.t.map(t=>`<div><b>${esc(t[0])}</b><p>${esc(t[1])}</p></div>`).join('')}</div></div>
+ </article>
+ <h2 class="sec">Lợi ích cho chủ đầu tư và nhà thầu</h2>
+ <div class="bens">${p.b.map(b=>`<div class="card"><i style="background:${p.c}"></i><h3>${esc(b[0])}</h3><p>${esc(b[1])}</p></div>`).join('')}</div>
+ <div class="two"><div class="card"><h3>Ứng dụng</h3><ul class="feat">${p.u.map(u=>`<li>${esc(u)}</li>`).join('')}</ul></div>
+ <div class="card ctab" style="background:color-mix(in srgb,${p.c} 80%,#000)"><h3>${esc(p.cta)}</h3><p>Kỹ sư Daechang và Jarvis cùng rà hồ sơ, đề xuất chủng loại phù hợp và lịch giao hàng.</p><div class="hi"><a class="btn" href="#bao-gia" data-pp="${prSel}">${esc(p.cta.split(',')[0])}</a><button class="btn g" data-jq="${esc(p.jq)}">Hỏi Jarvis: ${esc(p.jq)}</button></div></div></div>
+ <h2 class="sec">Làm việc với Daechang trong 5 bước</h2>
+ <ol class="flow">${[['Gửi hồ sơ','Bản vẽ, tải trọng, chuyển vị hoặc mặt bằng tuyến'],['Tính chọn','Kỹ sư kiểm tra, Jarvis hỗ trợ tra cứu và tính nhanh'],['Báo giá và tiến độ','Phương án, giá và lịch giao rõ ràng'],['Sản xuất và kiểm tra','Theo dõi trên MES, kiểm tra từng lô'],['Giao hàng và hỗ trợ','Hồ sơ chất lượng, hướng dẫn lắp đặt']].map((s,i)=>`<li><span>${i+1}</span><b>${s[0]}</b><small>${s[1]}</small></li>`).join('')}</ol>
+ <section class="card sec" id="bao-gia"><h2>Yêu cầu báo giá</h2><p class="note">Bản mẫu: biểu mẫu chưa nối hệ thống. Bấm tạo phiếu để có nội dung gửi phòng Kinh doanh.</p>
+ <form id="qf" class="qf">
+  <label>Họ tên<input id="f-ten" autocomplete="name"></label>
+  <label>Công ty<input id="f-cty" autocomplete="organization"></label>
+  <label>Dự án<input id="f-da" placeholder="Tên cầu, gói thầu"></label>
+  <label>Sản phẩm<select id="f-sp">${PR.map((x,j)=>`<option value="${j}"${j===prSel?' selected':''}>${esc(x.n)}</option>`).join('')}</select></label>
+  <label>Số lượng<input id="f-sl" inputmode="numeric"></label>
+  <label>Thời gian cần hàng<input id="f-tg" placeholder="Ví dụ: tháng 3/2027"></label>
+  <label class="w">Thông số, ghi chú<textarea id="f-gc" rows="3" placeholder="Tải trọng, chuyển vị, chiều cao tường, chiều cao và độ dốc mái núi…"></textarea></label>
+  <button class="b1 w" type="submit">Tạo phiếu yêu cầu</button>
+ </form><div id="qout" hidden><pre class="tk" id="qtxt"></pre><button class="b2" id="qcp">Sao chép phiếu</button></div></section>
+ <section class="card sec"><h2>Liên hệ Daechang Vietnam</h2><p class="note">Danh mục đầy đủ và hồ sơ năng lực: <a href="https://daechangvietnam.com/san-pham/" target="_blank" rel="noopener">daechangvietnam.com/san-pham</a>${p.url?` · Trang ${esc(p.n.toLowerCase())}: <a href="${p.url}" target="_blank" rel="noopener">xem chi tiết</a>`:''}</p>
+ <ul class="feat"><li>Công ty Cổ phần Daechang Việt Nam · Lô đất CN4, KCN Yên Mỹ, xã Yên Mỹ, tỉnh Hưng Yên</li><li>Điện thoại: <a href="tel:0919553573">0919 553 573</a> · Email: <a href="mailto:info@daechangvietnam.com">info@daechangvietnam.com</a></li></ul></section>`;
+}
+function bindProd(){
+ document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{prSel=+b.dataset.p;render(true)});
+ document.querySelectorAll('[data-jq]').forEach(b=>b.onclick=()=>{J.pend=b.dataset.jq;J.aud='kh';nav('#jarvis')});
+ document.querySelectorAll('a[href="#bao-gia"]').forEach(a=>a.onclick=e=>{e.preventDefault();$('bao-gia').scrollIntoView({behavior:'smooth'})});
+ $('qf').onsubmit=e=>{e.preventDefault();const v=i=>$(i).value.trim()||'(chưa điền)';
+  $('qtxt').textContent=`PHIẾU YÊU CẦU BÁO GIÁ\nSản phẩm: ${PR[$('f-sp').value].n}\nDự án: ${v('f-da')}\nSố lượng: ${v('f-sl')}\nThời gian cần hàng: ${v('f-tg')}\nThông số: ${v('f-gc')}\nNgười liên hệ: ${v('f-ten')} · ${v('f-cty')}\nChuyển tới: Agent Kinh doanh → Agent Kỹ thuật`;
+  $('qout').hidden=false};
+ $('qcp').onclick=async()=>{try{await navigator.clipboard.writeText($('qtxt').textContent);toast('Đã sao chép phiếu')}catch(e){toast('Không sao chép được')}};
+}
+
+/* ===== Jarvis ===== */
+const DOM=[['all','Mọi lĩnh vực'],['kt','Kỹ thuật cầu'],['vl','Khoa học vật liệu'],['cn','Công nghệ & sản xuất'],['tc','Tài chính'],['tcn','Tiêu chuẩn & pháp lý']];
+const JS={
+all:['Khi nào nên chọn gối chậu, khi nào chọn gối chỏm cầu?','Biên lợi nhuận đơn hàng giao gấp nên tính thế nào?'],
+kt:['Cách tính chuyển vị nhiệt để chọn khe co giãn cho cầu dài 120 m?','Khi nào nên chọn gối chậu, khi nào chọn gối chỏm cầu?'],
+vl:['Ma sát giữa PTFE và thép không gỉ trong gối cầu phụ thuộc vào gì?','Mái taluy đường đèo nên dùng lưới phủ hay lưới neo gia cố?'],
+cn:['Làm sao tăng hiệu suất máy CNC khi gia công chậu gối?','Tường chống ồn nên dùng tấm hấp thụ hay tấm phản xạ?'],
+tc:['Biên lợi nhuận đơn hàng giao gấp nên tính thế nào?','Nên mua thép tấm theo đơn hay trữ kho khi giá thép biến động?'],
+tcn:['Thiết kế gối cầu ở Việt Nam thường tham chiếu những tiêu chuẩn nào?','Hồ sơ chất lượng giao kèm gối cầu thường gồm những gì?']
+};
+const JA={
+'Khi nào nên chọn gối chậu, khi nào chọn gối chỏm cầu?':'Gối chậu hợp khi tải đứng lớn nhưng góc xoay vừa phải: tấm cao su trong chậu thép biến dạng để cho dầm xoay, kết cấu gọn và giá hợp lý. Đây là lựa chọn phổ biến cho cầu dầm bê tông nhịp vừa và lớn.\nGối chỏm cầu hợp khi góc xoay lớn hoặc xoay theo nhiều phương, ví dụ cầu cong, cầu nhịp rất dài, cầu dầm thép có độ võng lớn, hoặc khi cần gối chịu tải rất lớn mà chiều cao hạn chế.\nCách quyết định: lấy tải đứng lớn nhất, góc xoay thiết kế và chuyển vị từ hồ sơ; nếu góc xoay vượt khả năng của gối chậu cùng cỡ, chuyển sang gối chỏm cầu.\nChuyển tiếp: Agent Kỹ thuật',
+'Cách tính chuyển vị nhiệt để chọn khe co giãn cho cầu dài 120 m?':'Chuyển vị nhiệt: ΔL = α × ΔT × L.\nVới cầu bê tông α ≈ 10 × 10⁻⁶ /°C, biên độ nhiệt giả định 40°C, chiều dài giãn nở 120 m: ΔL ≈ 10 × 10⁻⁶ × 40 × 120.000 mm ≈ 48 mm.\nCộng thêm co ngót và từ biến (với cầu bê tông dự ứng lực có thể đáng kể), chuyển vị do hoạt tải, động đất nếu có, rồi nhân hệ số theo tiêu chuẩn dự án. Tổng biên độ thường chọn khe có dải chuyển vị lớn hơn kết quả tính một bậc.\nGiả định: số liệu trên là ví dụ; dùng α, biên độ nhiệt và chiều dài giãn nở đúng theo hồ sơ thiết kế.\nChuyển tiếp: Agent Kỹ thuật',
+'Ma sát giữa PTFE và thép không gỉ trong gối cầu phụ thuộc vào gì?':'Hệ số ma sát của PTFE trên thép không gỉ đánh bóng thường chỉ vài phần trăm và thay đổi theo:\n- Áp lực tiếp xúc: áp lực càng cao, hệ số ma sát càng thấp.\n- Nhiệt độ: trời lạnh ma sát tăng rõ rệt.\n- Bôi trơn: PTFE có hốc chứa mỡ silicon cho ma sát thấp hơn PTFE khô.\n- Độ nhám mặt thép không gỉ và số chu kỳ trượt.\nKhi thiết kế mố trụ, lấy hệ số ma sát theo bảng của tiêu chuẩn áp dụng cho dự án thay vì một con số chung.\nChuyển tiếp: Agent Kỹ thuật, Agent Chất lượng',
+'Mái taluy đường đèo nên dùng lưới phủ hay lưới neo gia cố?':'Lưới phủ mái dốc hợp khi mặt mái tương đối ổn định, chủ yếu là đá vụn rơi lẻ tẻ: lưới chỉ cần neo ở đỉnh, đá trượt sát mặt mái và được dẫn xuống rãnh chân mái.\nLưới neo gia cố hợp khi lớp đất đá phong hoá bề mặt dễ bong tróc thành mảng: lưới được ép sát mái bằng neo và cáp theo lưới ô vuông nên giữ được cả khối bề mặt.\nCả hai chỉ xử lý mất ổn định nông. Nếu có dấu hiệu trượt sâu (nứt đỉnh mái, mái phình), cần khảo sát địa chất và tính ổn định trước, lưới không thay được giải pháp kết cấu.\nThông tin cần để chọn: chiều cao và độ dốc mái, loại đất đá, kích thước khối rơi lớn nhất, lượng mưa, khả năng phủ xanh.\nChuyển tiếp: Agent Kỹ thuật, Agent Kinh doanh',
+'Làm sao tăng hiệu suất máy CNC khi gia công chậu gối?':'- Gom lệnh theo cỡ chậu để giảm thay đồ gá và dao.\n- Dùng đồ gá kẹp nhanh, gá phôi ngoài máy trong lúc máy đang chạy.\n- Chuẩn hóa chương trình Fanuc theo họ sản phẩm, dùng biến tham số thay vì viết lại.\n- Theo dõi thời gian dừng theo nguyên nhân trên MES; xử lý 2 nguyên nhân lớn nhất trước.\n- Bảo dưỡng theo giờ chạy để tránh dừng đột xuất.\nChuyển tiếp: Agent Sản xuất, Agent Bảo trì',
+'Tường chống ồn nên dùng tấm hấp thụ hay tấm phản xạ?':'Tấm phản xạ chặn âm nhưng dội ngược sang phía đối diện; hợp khi chỉ có một bên đường cần bảo vệ và phía bên kia trống.\nTấm hấp thụ hút một phần năng lượng âm, hợp khi hai bên đường đều có tường hoặc có dân cư, tránh hiện tượng âm dội qua lại làm giảm hiệu quả.\nTấm trong suốt dùng xen kẽ ở cầu, nút giao hoặc nơi cần giữ tầm nhìn.\nChiều cao tường quyết định nhiều hơn loại tấm; nên mô phỏng theo vị trí khu dân cư.\nChuyển tiếp: Agent Kỹ thuật, Agent Kinh doanh',
+'Biên lợi nhuận đơn hàng giao gấp nên tính thế nào?':'Biên lợi nhuận gộp = (Doanh thu − Giá thành) / Doanh thu.\nVới đơn gấp, cộng vào giá thành: tiền tăng ca, chênh lệch giá mua vật tư gấp, chi phí vận chuyển nhanh, và chi phí cơ hội nếu phải lùi đơn khác.\nVí dụ minh họa: giá thành chuẩn 100, phát sinh gấp 6,5 → giá thành 106,5. Muốn giữ biên 24% thì giá bán ≈ 106,5 / (1 − 0,24) ≈ 140.\nChuyển tiếp: Agent Tài chính, Agent Kinh doanh',
+'Nên mua thép tấm theo đơn hay trữ kho khi giá thép biến động?':'So sánh 3 khoản: chi phí vốn và kho bãi khi trữ, rủi ro giá tăng khi chờ, và rủi ro thiếu hàng làm trễ đơn.\nCách làm phổ biến: trữ mức an toàn cho các quy cách dùng thường xuyên (ví dụ thép tấm dày dùng cho chậu gối), còn quy cách đặc biệt thì mua theo đơn; ký hợp đồng khung để chốt giá theo quý.\nChuyển tiếp: Agent Kho, Agent Tài chính',
+'Thiết kế gối cầu ở Việt Nam thường tham chiếu những tiêu chuẩn nào?':'Thường gặp: TCVN 11823 (thiết kế cầu đường bộ, xây dựng trên nền AASHTO LRFD), AASHTO LRFD cho dự án theo hệ Mỹ, và bộ EN 1337 cho gối cầu ở dự án theo hệ châu Âu. Tiêu chuẩn chính xác do hồ sơ mời thầu và tư vấn thiết kế quy định; luôn đối chiếu bản gốc, đúng phiên bản.\nChuyển tiếp: Agent Kỹ thuật, Agent Chất lượng',
+'Hồ sơ chất lượng giao kèm gối cầu thường gồm những gì?':'Thường gồm: chứng chỉ vật liệu (thép, cao su, PTFE, thép không gỉ), biên bản kiểm tra kích thước, kết quả thử nghiệm theo yêu cầu dự án (ví dụ thử tải nén), biên bản kiểm tra lớp sơn, bản vẽ hoàn công và hướng dẫn lắp đặt. Danh mục cụ thể theo chỉ dẫn kỹ thuật của từng dự án.\nChuyển tiếp: Agent Chất lượng'
+};
+const J={aud:'nb',dom:'all',web:false,msgs:[],busy:false,pend:null,ac:null};
+const sampleP=(window.claude&&window.claude.use)?window.claude.use('sample').catch(()=>null):Promise.resolve(null);
+let JLIM=null;sampleP.then(async s=>{if(s){try{JLIM=await s.limits()}catch(e){}}if(route()==='jarvis')drawJStatus()});
+function vJarvis(){
+ return `<section class="jhero"><div class="orb" aria-hidden="true"></div><div><h1>Jarvis trả lời như một chuyên gia, cho mọi phòng ban và đối tác</h1><p>Một cửa hỏi đáp về kỹ thuật cầu, vật liệu, công nghệ sản xuất, tài chính và tiêu chuẩn. Jarvis trả lời ngay, rồi chuyển câu hỏi cho agent phòng ban phù hợp khi cần xác nhận số liệu nội bộ.</p><p class="note" id="jst" style="color:#c9d6ff">Đang kết nối…</p></div></section>
+ <div class="jg">
+  <aside class="card jside">
+   <h3>Ai đang hỏi</h3><div class="seg" id="aud"><button data-a="nb">Nhân viên nội bộ</button><button data-a="kh">Khách hàng, đối tác</button></div>
+   <h3 style="margin-top:16px">Lĩnh vực</h3><div class="chips2" id="dom">${DOM.map(d=>`<button data-d="${d[0]}">${d[1]}</button>`).join('')}</div>
+   <label class="sw" id="wsl" hidden><input type="checkbox" id="web"> Tìm thông tin mới trên web</label>
+   <h3 style="margin-top:16px">Jarvis có mặt ở</h3><ul class="feat"><li>Website và app điện thoại này</li><li>Zalo OA cho nhân viên và khách hàng</li><li>Email phòng Kinh doanh</li><li>Microsoft Teams, Google Chat</li></ul><p class="note">Các kênh ngoài website là lộ trình triển khai.</p>
+  </aside>
+  <section class="card jchat"><div class="jlog" id="jlog" aria-live="polite"></div><div class="qs" id="jsug"></div>
+   <form id="jf" class="jin"><textarea id="jq" aria-label="Câu hỏi cho Jarvis" rows="2" placeholder="Hỏi Jarvis… (Enter để gửi, Shift+Enter xuống dòng)"></textarea><button class="b1" id="jsend" type="submit">Gửi</button></form></section>
+ </div>`;
+}
+function drawJStatus(){const el=$('jst');if(!el)return;sampleP.then(s=>{el.textContent=s?'Đang nối Claude: trả lời trực tiếp mọi câu hỏi.':'Chế độ xem trước: chỉ trả lời các câu hỏi gợi ý. Mở trang trên claude.ai để Jarvis trả lời mọi câu.';if(s&&JLIM&&JLIM.webSearch)$('wsl').hidden=false})}
+function drawJ(){
+ const log=$('jlog');if(!log)return;
+ document.querySelectorAll('#aud button').forEach(b=>b.classList.toggle('on',b.dataset.a===J.aud));
+ document.querySelectorAll('#dom button').forEach(b=>b.classList.toggle('on',b.dataset.d===J.dom));
+ log.innerHTML='';
+ if(!J.msgs.length){const m=document.createElement('div');m.className='msg a';m.textContent='Chào anh/chị, tôi là Jarvis. Anh/chị cần hỏi gì về gối cầu, khe co giãn, tường chống ồn, lưới chống xói, sản xuất hay tài chính?';log.append(m)}
+ J.msgs.forEach(x=>{const m=document.createElement('div');m.className='msg '+(x.role==='user'?'u':'a');m.textContent=x.content||'Jarvis đang suy nghĩ…';log.append(m);
+  if(x.src&&x.src.length){const s=document.createElement('div');s.className='srcs';x.src.forEach(r=>{if(!/^https?:\/\//.test(r.url))return;const a=document.createElement('a');a.href=r.url;a.target='_blank';a.rel='noopener';a.textContent=r.title||r.url;s.append(a)});log.append(s)}});
+ log.scrollTop=log.scrollHeight;
+ $('jsug').innerHTML=JS[J.dom].map(q=>`<button data-s="${esc(q)}">${esc(q)}</button>`).join('');
+ document.querySelectorAll('#jsug button').forEach(b=>b.onclick=()=>ask(b.dataset.s));
+ $('jsend').textContent=J.busy?'Dừng':'Gửi';
+}
+const SYS=()=>`Bạn là Jarvis, trợ lý AI của Công ty Cổ phần Daechang Vietnam, nhà máy sản xuất gối cầu (gối chậu, gối chỏm cầu), khe co giãn, tường chống ồn và lưới chống xói (lưới thép phủ và neo trên sườn núi, mái taluy để chống xói mòn, sạt lở bề mặt và đá rơi) cho công trình cầu đường. Phía sau Jarvis có 9 agent phòng ban: Ban Giám đốc, Kinh doanh & Dự án, Kỹ thuật – Thiết kế, Kế hoạch – Sản xuất, QA/QC, Kho – Mua hàng, Bảo trì – Thiết bị, Tài chính – Kế toán, Nhân sự – Hành chính.
+Người hỏi: ${J.aud==='nb'?'nhân viên nội bộ Daechang':'khách hàng hoặc đối tác bên ngoài'}. Lĩnh vực ưu tiên: ${DOM.find(d=>d[0]===J.dom)[1]}.
+Quy tắc:
+- Trả lời bằng tiếng Việt như một chuyên gia nhiều kinh nghiệm: đi thẳng vào vấn đề, có công thức, số liệu, ví dụ tính khi phù hợp, nêu rõ giả định.
+- Khi nhắc tiêu chuẩn (TCVN 11823, AASHTO LRFD, EN 1337…) chỉ nêu điều chắc chắn và khuyên đối chiếu bản gốc.
+- Không bịa thông tin riêng của Daechang như giá bán, tồn kho, chứng chỉ, khách hàng, năng lực máy, tiến độ đơn hàng; nói phòng ban nào sẽ xác nhận.
+${J.aud==='kh'?'- Người hỏi ở bên ngoài: không nói về số liệu nội bộ, chi phí, nhân sự; mời họ gửi yêu cầu báo giá khi phù hợp.\n':''}- Văn bản thuần, đoạn ngắn, có thể dùng gạch đầu dòng "- ". Không dùng ký hiệu markdown như ** hay #. Tối đa khoảng 250 chữ trừ khi được yêu cầu chi tiết.
+- Nếu cần phòng ban xử lý tiếp, kết thúc bằng một dòng: "Chuyển tiếp: <tên agent phòng ban>".`;
+const clean=t=>t.replace(/\*\*/g,'').replace(/^#+\s*/gm,'');
+async function ask(q){
+ q=(q||'').trim();if(!q||J.busy)return;
+ J.msgs.push({role:'user',content:q});const a={role:'assistant',content:''};J.msgs.push(a);J.busy=true;drawJ();
+ const s=await sampleP;
+ if(!s){a.content=JA[q]||'Ở chế độ xem trước, Jarvis chỉ trả lời các câu hỏi gợi ý. Khi mở trang trên claude.ai, Jarvis sẽ trả lời câu này trực tiếp.';J.busy=false;drawJ();return}
+ const hist=J.msgs.slice(0,-1).filter(x=>x.content).slice(-10).map(x=>({role:x.role,content:x.content}));
+ while(hist.length&&hist[0].role!=='user')hist.shift();
+ hist[0]={role:'user',content:SYS()+'\n\nCâu hỏi: '+hist[0].content};
+ J.ac=new AbortController();
+ const useWeb=J.web&&JLIM&&JLIM.webSearch;
+ try{
+  const r=await s(hist,{cache:false,signal:J.ac.signal,modelTier:'default',webSearch:useWeb||undefined,onText:({text})=>{a.content=clean(text);const last=$('jlog')?.lastElementChild;if(last&&last.classList.contains('a')){last.textContent=a.content;$('jlog').scrollTop=$('jlog').scrollHeight}}});
+  a.content=clean(r.text||a.content);a.src=r.sources||[];
+ }catch(e){
+  if(e&&e.name==='AbortError'){a.content=(a.content||'')+' (đã dừng)'}
+  else if(e&&e.code==='not_granted'){a.content=JA[q]||'Trang chưa được cho phép hỏi Claude. Anh/chị cho phép khi được hỏi, hoặc chọn một câu gợi ý.'}
+  else if(e&&e.code==='rate_limited'){a.content='Jarvis đang quá tải, anh/chị thử lại sau ít phút.'}
+  else{a.content=(e&&e.text)||JA[q]||'Jarvis chưa trả lời được, anh/chị thử lại.'}
+ }
+ J.busy=false;J.ac=null;drawJ();
+}
+function bindJarvis(){
+ drawJStatus();drawJ();
+ document.querySelectorAll('#aud button').forEach(b=>b.onclick=()=>{J.aud=b.dataset.a;drawJ()});
+ document.querySelectorAll('#dom button').forEach(b=>b.onclick=()=>{J.dom=b.dataset.d;drawJ()});
+ $('web').checked=J.web;$('web').onchange=e=>{J.web=e.target.checked};
+ $('jf').onsubmit=e=>{e.preventDefault();if(J.busy){J.ac&&J.ac.abort();return}const v=$('jq').value;$('jq').value='';ask(v)};
+ $('jq').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('jf').requestSubmit()}};
+ if(J.pend){const p=J.pend;J.pend=null;ask(p)}
+}
+
+/* ===== hành trình HĐQT ===== */
+const HJ={aud:'hdqt',tasks:null,sorted:false,score:null,vote:null,busy:false,ac:null,ans:null,q:''};
+const HJ_PAIN=[
+ ['Thông tin nằm rải rác','Số liệu ở Zalo, Excel, sổ tay và trong đầu từng người. Muốn biết một đơn hàng đang ở đâu phải gọi 3 đến 4 phòng.','Một nguồn dữ liệu chung; agent mỗi phòng tự cập nhật và trả lời ngay khi được hỏi.'],
+ ['Quyết định chờ họp','Việc liên phòng dồn đến cuộc họp tuần, trong khi đơn gấp và sự cố máy không chờ được.','Agent phản biện chéo trước, người có thẩm quyền chỉ cần duyệt phương án đã được soi kỹ.'],
+ ['Đơn gấp chen ngang','Mỗi lần có việc gấp, kế hoạch bị xáo trộn theo cảm tính, việc quan trọng bị đẩy lùi mà không ai thấy.','Mọi việc được chấm điểm gấp và quan trọng theo cùng một thước đo, thứ tự làm việc minh bạch.'],
+ ['Kinh nghiệm đi theo người','Thợ giỏi, kỹ sư lâu năm nghỉ việc thì cách làm hay cũng đi theo.','Mỗi việc xong để lại một bài học trong kho tri thức; agent học và nhắc lại cho người sau.']];
+const HJ_GAIN={hdqt:[['Nhìn toàn cảnh trên một màn hình','Sản lượng, đơn hàng, chất lượng, dòng tiền cập nhật hằng ngày, không chờ báo cáo cuối tháng.'],['Chỉ quyết những việc đáng quyết','Agent sàng lọc, phản biện và trình phương án; HĐQT, Ban Giám đốc duyệt việc lớn về tiền, khách hàng, an toàn.'],['Kiểm soát rủi ro','Mọi đề xuất và quyết định đều có nhật ký: ai đề xuất, agent nào phản biện, ai duyệt, vì sao.'],['Đầu tư theo giai đoạn','Thí điểm nhỏ, đo kết quả, đạt tiêu chí mới mở rộng.']],
+ nv:[['Bớt nhập liệu và báo cáo tay','Agent tổng hợp báo cáo tuần, biên bản họp, phiếu đề xuất từ dữ liệu sẵn có.'],['Hỏi là có câu trả lời','Hỏi agent tồn kho, bản vẽ, lịch máy bất kỳ lúc nào thay vì chờ người phụ trách.'],['Việc được chia rõ ràng','Biết việc nào làm trước, vì sao, ai phối hợp; ít bị kéo đi làm việc gấp không rõ lý do.'],['Học thêm kỹ năng AI','Được đào tạo dùng trợ lý AI trong chính công việc hằng ngày; AI hỗ trợ, con người quyết định.']]};
+const HJ_LOOP=[['Tiếp nhận','Việc mới từ đơn hàng, cảm biến máy, Zalo, email đi vào một hàng chờ chung.'],['Chấm điểm','Agent Điều phối chấm mức gấp (hạn chót) và mức quan trọng (tác động, rủi ro).'],['Chia việc','Giao cho agent phòng ban phù hợp, việc liên phòng có agent chủ trì và agent phối hợp.'],['Phản biện chéo','Agent các phòng khác soi phương án bằng số liệu của họ: tồn kho, giờ máy, giá thành.'],['Người duyệt','Việc về tiền, khách hàng, an toàn luôn chờ người có thẩm quyền duyệt.'],['Học bài học','Kết quả thực tế được ghi lại; lần sau agent đề xuất tốt hơn.']];
+const HJ_T0=[
+ ['Báo giá 120 gối chậu GC-1500 cho dự án cầu','kd',30,5,3],
+ ['CNC-03 rung bất thường, chưa dừng máy','bt',8,4,5],
+ ['Lô khe co giãn chờ thử tải trước giao hàng','qc',20,4,4],
+ ['Bảo dưỡng định kỳ máy hàn tháng 1','bt',240,3,2],
+ ['Cập nhật quy trình 5S khu sơn','ns',360,2,1],
+ ['Thép tấm 60 mm còn đủ 2 tuần sản xuất','kho',72,4,3],
+ ['Chuẩn bị báo cáo họp liên phòng thứ Hai','dh',48,2,1],
+ ['Đào tạo nhân viên mới dùng trợ lý AI','ns',168,3,1]];
+const HJ_URG=[['Kỹ thuật cầu','kt'],['Sản xuất','sx'],['Kho','kho']];
+function hjScore(t){const [n,dep,h,imp,risk]=t;const u=h<=12?5:h<=24?4:h<=72?3:h<=168?2:1;const q=Math.round((imp*0.6+risk*0.4)*10)/10;return{n,dep,h,imp,risk,u,q,s:Math.round((u*0.5+q*0.5)*20)}}
+function hjQuad(x){const g=x.u>=3,i=x.q>=3;return g&&i?0:!g&&i?1:g&&!i?2:3}
+const HJ_QN=[['Làm ngay','Gấp và quan trọng','#ff5a36'],['Lên lịch','Quan trọng, chưa gấp','#1240e0'],['Giao bớt, làm nhanh','Gấp, ít quan trọng','#ffb020'],['Gác lại, gom làm sau','Chưa gấp, ít quan trọng','#8a93ad']];
+const HJ_EL=[
+ ['Dữ liệu một nguồn','Đơn hàng, kho, sản xuất, chất lượng dùng chung một dữ liệu, không nhập lại nhiều lần.'],
+ ['Số hoá quy trình (MES)','Lệnh sản xuất, nhịp công, giờ máy được ghi nhận theo thời gian thực.'],
+ ['Agent theo phòng ban','Mỗi phòng có trợ lý AI nắm nghiệp vụ và dữ liệu của phòng.'],
+ ['Kho tri thức doanh nghiệp','Bản vẽ, tiêu chuẩn, bài học sự cố được lưu và tra cứu được.'],
+ ['Điều hành bằng số liệu','Bảng điều khiển hằng ngày thay cho báo cáo tay cuối tháng.'],
+ ['Kết nối máy và thiết bị','Máy CNC, máy hàn báo trạng thái, cảnh báo sớm hư hỏng.'],
+ ['Con người và kỹ năng AI','Nhân viên biết giao việc cho AI và kiểm tra kết quả của AI.'],
+ ['Quản trị và an toàn AI','Phân quyền dữ liệu, người duyệt, nhật ký quyết định, bảo mật.']];
+const HJ_LV=['','Chưa có','Bắt đầu, làm tay','Có một phần','Dùng hằng ngày','Tối ưu, tự cải tiến'];
+const HJ_SK=[['daechang-mes-bo-nao','Bộ não MES nhà máy'],['kho-daechang-bo-nao','Bộ não kho'],['kho-thep-ky-gui-gia-cong','Thép ký gửi gia công'],['bccv-kho-tuan','Báo cáo công việc kho tuần'],['lap-trinh-cnc-fanuc','Lập trình CNC Fanuc'],['gia-cong-goi-chau','Gia công gối chậu'],['gia-cong-goi-chom-cau','Gia công gối chỏm cầu'],['bao-cao-cnc-tuan','Báo cáo CNC tuần'],['nhip-cong-nap-ky-luong','Nhịp công, nạp kỳ lương'],['chi-phi-bao-tri-nha-may','Chi phí bảo trì nhà máy'],['de-xuat-sua-chua-may-moc','Đề xuất sửa chữa máy'],['bao-cao-hop-lien-phong-ban','Báo cáo họp liên phòng'],['dieu-hanh-zalo-daechang','Điều hành qua Zalo']];
+const HJ_KPI=[['Thời gian lập một báo giá','giờ','Kinh doanh'],['Tỷ lệ giao hàng đúng hạn','%','Sản xuất'],['Thời gian dừng máy ngoài kế hoạch','giờ/tháng','Bảo trì'],['Số NCR phát sinh','phiếu/tháng','QA/QC'],['Thời gian họp liên phòng','giờ/tuần','Ban Giám đốc']];
+const HJ_PH=[['Giai đoạn 1 · Thí điểm','8 tuần','Kinh doanh và Sản xuất dùng agent hằng ngày; Jarvis hỏi đáp; đo nền 5 chỉ số.','Cổng: ít nhất 3/5 chỉ số tốt hơn mức nền, người dùng muốn dùng tiếp.'],['Giai đoạn 2 · Mở rộng','8 tuần','Thêm Kho, QA/QC, Bảo trì; bật phản biện chéo và hàng chờ ưu tiên chung.','Cổng: không có sự cố do agent; nhật ký duyệt đầy đủ.'],['Giai đoạn 3 · Toàn nhà máy','8 tuần','Tài chính, Nhân sự, Ban Giám đốc; kết nối máy CNC; bảng điều hành hằng ngày.','Cổng: HĐQT duyệt ngân sách vận hành chính thức.'],['Giai đoạn 4 · Tự học nâng cao','liên tục','Agent đề xuất kỹ năng mới từ việc lặp lại; người duyệt trước khi dùng.','Đánh giá lại mỗi quý.']];
+const HJ_QS=['Đơn gấp 120 gối chậu giao trong 21 ngày, có nhận được không?','Máy CNC-03 rung bất thường, nên dừng máy ngay hay chạy hết ca?','Làm sao giảm NCR khe co giãn do sai kích thước?'];
+const HJ_FB={
+ [HJ_QS[0]]:'[Kinh doanh] Khách cần 120 bộ trong 21 ngày; nên xác nhận lại tải trọng thiết kế và điều kiện giao từng đợt trước khi nhận.\n[Kỹ thuật] Bản vẽ GC-1500 đã có; cần kiểm tra lại góc xoay và chuyển vị theo hồ sơ dự án mới.\n[Sản xuất] Với năng lực mẫu hiện tại, 21 ngày chỉ khả thi nếu giao 2 đợt và tăng ca CNC tuần 2, 3.\n[Kho] Thép tấm 60 mm đủ cho khoảng 80 bộ; phải đặt bổ sung ngay để kịp đợt 2.\n[Tài chính] Tăng ca và vận chuyển 2 đợt làm biên lợi nhuận giảm; nên tính phụ phí giao gấp.\n[Điều phối] Đề xuất: nhận đơn với điều kiện giao 2 đợt (80 + 40 bộ) và phụ phí giao gấp; đặt thép trong hôm nay. Chờ Ban Giám đốc duyệt.',
+ [HJ_QS[1]]:'[Bảo trì] Rung bất thường thường do ổ trục trục chính, đồ gá lỏng hoặc dao mòn. Cần đo rung và nghe tiếng ổ trục ngay trong ca.\n[Sản xuất] Chuyển chi tiết đang gia công sang CNC-01 nếu còn giờ trống; tránh phá chi tiết đắt tiền.\n[QA/QC] Kiểm tra kích thước 3 chi tiết gần nhất; rung có thể đã làm sai dung sai.\n[Điều phối] Đề xuất: dừng máy sau chi tiết đang chạy, kiểm tra trong 2 giờ; nếu do ổ trục thì lập đề xuất sửa chữa chờ duyệt. An toàn đặt trước tiến độ.',
+ [HJ_QS[2]]:'[QA/QC] Gom NCR 3 tháng theo vị trí sai, máy, ca, người đo để tìm nguyên nhân chính.\n[Kỹ thuật] Rà lại dung sai trên bản vẽ và chương trình CNC; thống nhất chuẩn đo.\n[Sản xuất] Thêm bước đo chi tiết đầu tiên mỗi ca và sau mỗi lần thay dao.\n[Nhân sự] Đào tạo lại cách dùng thước, calip cho thợ mới.\n[Điều phối] Đề xuất: lập CAPA 4 tuần, theo dõi số NCR hằng tuần; agent QA/QC báo cáo tiến độ thứ Sáu.'};
+const HJ_ROLE={'Kinh doanh':'kd','Kỹ thuật':'kt','Sản xuất':'sx','QA/QC':'qc','Kho':'kho','Bảo trì':'bt','Tài chính':'tc','Nhân sự':'ns','Ban Giám đốc':'dh','Điều phối':'dp'};
+
+function hjChap(n,id,title,sub){return `<div class="hjc" id="${id}"><span class="hjn">${n}</span><div><h2>${title}</h2><p>${sub}</p></div></div>`}
+function vJourney(){
+ if(!HJ.tasks)HJ.tasks=HJ_T0.map(x=>x.slice());
+ if(!HJ.score)HJ.score=HJ_EL.map(()=>2);
+ const nav=[['c1','Vì sao'],['c2','Bộ máy agent'],['c3','Chia việc'],['c4','Hiện đại hoá'],['c5','Bằng chứng'],['c6','Lộ trình'],['c7','Hỏi đội agent']];
+ return `<section class="hjh"><div class="hjgl"></div><div class="hjtx"><span class="hjk">Hành trình cho HĐQT và toàn thể nhân viên</span>
+ <h1>Đưa hệ thống quản trị AI vào vận hành tại Daechang Vietnam</h1>
+ <p>Trong 10 phút: vì sao cần thay đổi, đội AI-Agent tự giao tiếp và chia việc ra sao, doanh nghiệp đang ở mức nào, cần gì để đưa vào hoạt động, và cách kiểm chứng từng bước.</p>
+ <div class="seg hjaud" id="hjaud"><button data-a="hdqt">Tôi là HĐQT, Ban Giám đốc</button><button data-a="nv">Tôi là nhân viên</button></div></div>
+ <nav class="hjnav" aria-label="Các chặng">${nav.map((x,i)=>`<a href="#${x[0]}" data-sc="${x[0]}"><b>${i+1}</b>${x[1]}</a>`).join('')}</nav></section>
+
+ <div class="sec"><div class="hd"><h2 id="hjgt">${HJ.aud==='hdqt'?'HĐQT và Ban Giám đốc được gì':'Nhân viên được gì'}</h2></div><div class="grid" id="hjgain"></div></div>
+
+ ${hjChap(1,'c1','Vì sao phải hiện đại hoá lúc này','Bốn điểm nghẽn quen thuộc của nhà máy, và hệ thống xử lý từng điểm như thế nào.')}
+ <div class="hjpain">${HJ_PAIN.map(p=>`<article class="card"><h3>${p[0]}</h3><p class="bad">${p[1]}</p><p class="good"><b>Hệ thống:</b> ${p[2]}</p></article>`).join('')}</div>
+
+ ${hjChap(2,'c2','Bộ máy agent tự vận hành và tự học','Sáu bước lặp lại cho mọi việc. Agent tự giao tiếp, tự chia việc, nhưng con người giữ quyền quyết định.')}
+ <ol class="hjloop">${HJ_LOOP.map((x,i)=>`<li style="--i:${i}"><span>${i+1}</span><b>${x[0]}</b><small>${x[1]}</small></li>`).join('')}</ol>
+ <div class="two hj2"><div class="card"><h3>Tự học</h3><p>Sau mỗi việc, agent ghi lại phương án, kết quả thực tế và chênh lệch. Bài học được duyệt mới vào kho tri thức, để agent các phòng cùng dùng.</p></div>
+ <div class="card"><h3>Tự sinh agent con</h3><p>Khi một loại việc lặp lại nhiều lần, ví dụ báo cáo kho tuần, agent đề xuất tạo một kỹ năng hoặc agent con chuyên làm việc đó. Người phụ trách duyệt thì agent con mới được dùng. Đây là cách 13 kỹ năng AI hiện có của Daechang đã được xây.</p></div></div>
+
+ ${hjChap(3,'c3','Agent chia việc: cái nào gấp, cái nào ưu tiên','Bấm để Agent Điều phối chấm điểm và sắp xếp. Thêm việc gấp để xem hàng chờ tự sắp lại.')}
+ <div class="card hjtri"><div class="hjact"><button class="btn" id="hjsort">Để agent phân việc</button><button class="btn g" id="hjurg">Thêm việc gấp: khách báo khe co giãn hư</button><button class="btn g" id="hjrst">Làm lại</button></div>
+ <form id="hjadd" class="hjadd"><label>Việc mới<input id="hja-n" required maxlength="80" placeholder="Ví dụ: Kiểm tra hồ sơ thầu cầu Bến Lức"></label>
+ <label>Hạn còn<select id="hja-h"><option value="6">6 giờ</option><option value="24">1 ngày</option><option value="72" selected>3 ngày</option><option value="168">1 tuần</option><option value="720">1 tháng</option></select></label>
+ <label>Tác động<select id="hja-i"><option value="5">Rất lớn</option><option value="4">Lớn</option><option value="3" selected>Vừa</option><option value="2">Nhỏ</option><option value="1">Rất nhỏ</option></select></label>
+ <label>Phòng<select id="hja-d">${D.map(d=>`<option value="${d.id}">${esc(d.n)}</option>`).join('')}</select></label><button class="btn">Thêm</button></form>
+ <div id="hjtl"></div><p class="note">Cách chấm: mức gấp theo hạn chót (dưới 12 giờ là 5 điểm, trên 1 tuần là 1 điểm); mức quan trọng = 60% tác động + 40% rủi ro. Điểm ưu tiên = trung bình hai mức, quy về thang 100. Ban Giám đốc có thể chỉnh trọng số.</p></div>
+
+ ${hjChap(4,'c4','Các yếu tố hiện đại hoá doanh nghiệp','Tám yếu tố. Kéo thanh trượt theo thực tế hiện nay; mục tiêu sau 24 tuần là mức 4.')}
+ <div class="card"><div class="hjsum" id="hjsum"></div><div class="hjel">${HJ_EL.map((e,i)=>`<div class="hjr"><div><b>${e[0]}</b><small>${e[1]}</small></div><label class="hjsl"><input type="range" min="1" max="5" step="1" value="${HJ.score[i]}" data-e="${i}" aria-label="${e[0]}"><span id="hjv${i}"></span></label><div class="hjbar"><i id="hjb${i}"></i><em></em></div></div>`).join('')}</div>
+ <p class="note">Mặc định mọi yếu tố ở mức 2 để bắt đầu. HĐQT và các trưởng phòng chấm lại theo thực tế, kết quả tự tính lại.</p></div>
+
+ ${hjChap(5,'c5','Bằng chứng tạo niềm tin','Không hứa con số chưa đo. Niềm tin đến từ thứ xem được ngay, cơ chế kiểm soát rõ ràng và cam kết đo trước, đo sau.')}
+ <div class="hjev"><div class="card"><h3>Xem được ngay</h3><ul class="hjok"><li><a href="#phan-he">9 phân hệ phòng ban</a>, mỗi phòng 4 module</li><li><a href="#jarvis">Trợ lý Jarvis</a> trả lời trực tiếp bằng Claude</li><li><a href="#agent">Mô phỏng agent phản biện chéo</a> theo kịch bản thật</li><li><a href="#san-pham">Nội dung 4 dòng sản phẩm</a> và yêu cầu báo giá</li></ul></div>
+ <div class="card"><h3>13 kỹ năng AI đã xây</h3><div class="hjsk">${HJ_SK.map(k=>`<span title="${k[0]}">${k[1]}</span>`).join('')}</div><p class="note">Đang có trong tài khoản Claude của Daechang, là nền để gắn vào agent các phòng.</p></div>
+ <div class="card"><h3>Kiểm soát rủi ro</h3><ul class="hjok"><li>Agent không tự chi tiền, không tự gửi cho khách</li><li>Việc về tiền, khách hàng, an toàn luôn có người duyệt</li><li>Nhật ký: ai đề xuất, agent nào phản biện, ai duyệt</li><li>Phân quyền dữ liệu theo phòng ban</li><li>Thí điểm chạy song song quy trình cũ</li></ul></div></div>
+ <div class="card hjk2"><h3>Cam kết đo trước, đo sau</h3><p class="note">Đo mức nền ở tuần 0, so sánh ở tuần 8. Ô ghi "chưa đo" sẽ được điền bằng dữ liệu thật.</p>
+ <div class="hjtb" role="table"><div class="th" role="row"><span>Chỉ số</span><span>Phòng</span><span>Tuần 0 (nền)</span><span>Tuần 8</span></div>${HJ_KPI.map(k=>`<div role="row"><span>${k[0]} <small>(${k[1]})</small></span><span>${k[2]}</span><span class="em">chưa đo</span><span class="em">chưa đo</span></div>`).join('')}</div></div>
+
+ ${hjChap(6,'c6','Lộ trình đưa vào hoạt động','Bốn giai đoạn, mỗi giai đoạn có cổng kiểm tra. Không đạt cổng thì điều chỉnh, không mở rộng.')}
+ <ol class="hjph">${HJ_PH.map((p,i)=>`<li><span class="hjd">${i+1}</span><div><b>${p[0]}</b> <em>${p[1]}</em><p>${p[2]}</p><p class="gate">${p[3]}</p></div></li>`).join('')}</ol>
+ <div class="card hjvote"><h3>Ý kiến của anh/chị</h3><div class="chips2" id="hjv"><button data-v="Đồng ý bắt đầu thí điểm 8 tuần">Đồng ý thí điểm</button><button data-v="Cần thêm thông tin trước khi quyết">Cần thêm thông tin</button><button data-v="Chưa đồng ý">Chưa đồng ý</button></div>
+ <label class="hjcm">Góp ý<textarea id="hjcm" rows="2" maxlength="500" placeholder="Điều anh/chị muốn làm rõ, phòng nên thí điểm trước…"></textarea></label><button class="btn" id="hjvs">Tạo phiếu ý kiến</button><pre class="tk" id="hjvt" hidden></pre><button class="btn g" id="hjvc" hidden>Sao chép phiếu</button><p class="note">Bản mẫu: phiếu chưa lưu vào hệ thống, sao chép để gửi Ban Giám đốc.</p></div>
+
+ ${hjChap(7,'c7','Hỏi đội agent về sản xuất','Agent Điều phối chọn các phòng liên quan; mỗi agent trả lời theo góc nhìn của mình, rồi Điều phối kết luận.')}
+ <div class="card hjask"><div class="qs" id="hjqs">${HJ_QS.map(q=>`<button data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+ <form id="hjf" class="jin"><textarea id="hjq" aria-label="Câu hỏi cho đội agent" rows="2" maxlength="600" placeholder="Hỏi về đơn hàng, máy móc, vật tư, chất lượng, chi phí…"></textarea><button class="btn" id="hjsend">Hỏi đội agent</button></form>
+ <div id="hjroute" class="hjroute"></div><div id="hjout" class="hjout" aria-live="polite"></div><p class="note" id="hjst"></p></div>`;
+}
+function hjDrawGain(){const g=$('hjgain');if(!g)return;$('hjgt').textContent=HJ.aud==='hdqt'?'HĐQT và Ban Giám đốc được gì':'Nhân viên được gì';g.innerHTML=HJ_GAIN[HJ.aud].map(x=>`<div class="card"><h3>${x[0]}</h3><p class="note">${x[1]}</p></div>`).join('');document.querySelectorAll('#hjaud button').forEach(b=>b.classList.toggle('on',b.dataset.a===HJ.aud))}
+function hjDrawTasks(fresh){
+ const el=$('hjtl');if(!el)return;const xs=HJ.tasks.map(hjScore);
+ if(!HJ.sorted){el.innerHTML=`<ul class="hjq">${xs.map(x=>`<li class="${fresh===x.n?'new':''}"><span class="dot" style="background:${by[x.dep]?by[x.dep].c:'#888'}"></span><b>${esc(x.n)}</b><small>${esc(by[x.dep]?by[x.dep].n:'')} · hạn ${x.h<48?x.h+' giờ':Math.round(x.h/24)+' ngày'}</small></li>`).join('')}</ul><p class="note">${xs.length} việc đang chờ, chưa sắp xếp.</p>`;return}
+ const q=[[],[],[],[]];xs.sort((a,b)=>b.s-a.s).forEach(x=>q[hjQuad(x)].push(x));
+ let k=0;el.innerHTML=`<div class="hjquad">${q.map((l,i)=>`<section style="--qc:${HJ_QN[i][2]}"><h3>${HJ_QN[i][0]}</h3><small>${HJ_QN[i][1]}</small><ol>${l.map(x=>`<li class="${fresh===x.n?'new':''}" style="--d:${(k++)*60}ms"><span class="sc">${x.s}</span><div><b>${esc(x.n)}</b><small>${esc(by[x.dep]?by[x.dep].a:'')} chủ trì · gấp ${x.u}/5 · quan trọng ${x.q}/5</small></div></li>`).join('')||'<li class="emp">Không có việc</li>'}</ol></section>`).join('')}</div>`;
+}
+function hjDrawScore(){
+ const s=HJ.score,avg=s.reduce((a,b)=>a+b,0)/s.length,pct=Math.round((avg-1)/4*100);
+ s.forEach((v,i)=>{$('hjv'+i).textContent=v+' · '+HJ_LV[v];const b=$('hjb'+i);b.style.width=(v/5*100)+'%';b.style.background=v>=4?'var(--ok)':v>=3?'var(--sun)':'var(--acc)'});
+ const gaps=s.map((v,i)=>[4-v,i]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,3);
+ const lv=pct<30?'Khởi đầu':pct<55?'Đang chuyển đổi':pct<80?'Sẵn sàng vận hành':'Dẫn đầu';
+ $('hjsum').innerHTML=`<div class="hjg" style="--p:${pct}%"><strong>${pct}%</strong><span>Mức sẵn sàng · ${lv}</span></div><div><b>Ưu tiên lấp khoảng trống</b><ol>${gaps.map(g=>`<li>${HJ_EL[g[1]][0]} <small>(cần thêm ${g[0]} mức)</small></li>`).join('')||'<li>Đã đạt mục tiêu ở mọi yếu tố</li>'}</ol></div>`;
+}
+const HJSYS=q=>`Bạn là Agent Điều phối của đội AI-Agent tại Công ty Cổ phần Daechang Vietnam, nhà máy sản xuất gối cầu (gối chậu, gối chỏm cầu), khe co giãn, tường chống ồn và lưới chống xói lắp trên sườn núi. Các agent: Ban Giám đốc, Kinh doanh, Kỹ thuật, Sản xuất, QA/QC, Kho, Bảo trì, Tài chính, Nhân sự.
+Nhiệm vụ: chọn 2 đến 4 agent liên quan nhất tới câu hỏi, viết câu trả lời ngắn của từng agent theo góc nhìn nghiệp vụ của họ (có thể phản biện nhau), rồi kết luận.
+Định dạng bắt buộc, mỗi phần một dòng, bắt đầu bằng tên agent trong ngoặc vuông, đúng các tên: [Kinh doanh] [Kỹ thuật] [Sản xuất] [QA/QC] [Kho] [Bảo trì] [Tài chính] [Nhân sự] [Ban Giám đốc]. Dòng cuối là [Điều phối] với đề xuất cụ thể, ai làm, khi nào, việc gì cần người duyệt.
+Quy tắc: tiếng Việt, mỗi agent 1 đến 3 câu, văn bản thuần không markdown. Không bịa số liệu riêng của Daechang (tồn kho, giá, năng lực thật); khi cần số liệu thì nói cần lấy từ hệ thống nào. An toàn lao động đặt trước tiến độ.
+Câu hỏi: ${q}`;
+function hjParse(t){const parts=[];const re=/\[([^\]\n]{2,20})\]\s*/g;let m,last=null,idx=0;while((m=re.exec(t))){if(last)parts.push([last,t.slice(idx,m.index).trim()]);last=m[1].trim();idx=re.lastIndex}if(last)parts.push([last,t.slice(idx).trim()]);return parts}
+function hjDrawAns(t){
+ const out=$('hjout');if(!out)return;out.textContent='';const ps=hjParse(t);
+ if(!ps.length){const d=document.createElement('div');d.className='msg a';d.textContent=t;out.append(d);return}
+ for(const [who,txt] of ps){const id=HJ_ROLE[who]||'dp';const d=document.createElement('div');d.className='hja'+(id==='dp'?' fin':'');d.style.setProperty('--ac',id==='dp'?'var(--brand)':(by[id]?by[id].c:'#888'));const h=document.createElement('b');h.textContent=id==='dp'?'Agent Điều phối kết luận':'Agent '+who;const p=document.createElement('p');p.textContent=txt.replace(/\*\*/g,'');d.append(h,p);out.append(d)}
+}
+async function hjAsk(q){
+ q=(q||'').trim();if(!q||HJ.busy)return;HJ.q=q;HJ.busy=true;$('hjsend').textContent='Dừng';$('hjst').textContent='';
+ const rt=$('hjroute');rt.textContent='Agent Điều phối đang chia câu hỏi cho các phòng…';$('hjout').textContent='';
+ const s=await sampleP;
+ if(!s){await new Promise(r=>setTimeout(r,500));const t=HJ_FB[q];rt.textContent=t?'Đã chia cho: '+hjParse(t).map(x=>x[0]).filter(x=>x!=='Điều phối').join(', '):'';hjDrawAns(t||'Ở chế độ xem trước, đội agent chỉ trả lời các câu hỏi gợi ý. Khi mở trang trên claude.ai, đội agent sẽ trả lời câu này trực tiếp.');HJ.ans=t;HJ.busy=false;$('hjsend').textContent='Hỏi đội agent';return}
+ HJ.ac=new AbortController();let txt='';
+ try{const r=await s(HJSYS(q),{cache:false,signal:HJ.ac.signal,modelTier:'default',onText:({text})=>{txt=text;hjDrawAns(text);const ps=hjParse(text).map(x=>x[0]).filter(x=>x!=='Điều phối');if(ps.length)rt.textContent='Đã chia cho: '+ps.join(', ')}});txt=r.text||txt;hjDrawAns(txt)}
+ catch(e){if(e&&e.name==='AbortError'){$('hjst').textContent='Đã dừng.'}else if(e&&e.code==='not_granted'){hjDrawAns(HJ_FB[q]||'Trang chưa được cho phép hỏi Claude. Anh/chị cho phép khi được hỏi, hoặc chọn một câu gợi ý.')}else if(e&&e.code==='rate_limited'){$('hjst').textContent='Đội agent đang quá tải, anh/chị thử lại sau ít phút.'}else{$('hjst').textContent=(e&&e.text)||'Chưa trả lời được, anh/chị thử lại.'}}
+ HJ.ans=txt;HJ.busy=false;HJ.ac=null;const b=$('hjsend');if(b)b.textContent='Hỏi đội agent';
+}
+function bindJourney(){
+ hjDrawGain();hjDrawTasks();hjDrawScore();
+ document.querySelectorAll('#hjaud button').forEach(b=>b.onclick=()=>{HJ.aud=b.dataset.a;hjDrawGain()});
+ document.querySelectorAll('[data-sc]').forEach(a=>a.onclick=e=>{e.preventDefault();$(a.dataset.sc).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})});
+ $('hjsort').onclick=()=>{HJ.sorted=true;hjDrawTasks();toast('Agent Điều phối đã chấm điểm và chia việc')};
+ $('hjurg').onclick=()=>{const n='Khách báo khe co giãn hư tại công trường, cần người đến kiểm tra';if(!HJ.tasks.some(t=>t[0]===n))HJ.tasks.push([n,'qc',6,5,5]);HJ.sorted=true;hjDrawTasks(n);toast('Việc gấp mới được xếp lên đầu')};
+ $('hjrst').onclick=()=>{HJ.tasks=HJ_T0.map(x=>x.slice());HJ.sorted=false;hjDrawTasks()};
+ $('hjadd').onsubmit=e=>{e.preventDefault();const n=$('hja-n').value.trim();if(!n)return;const imp=+$('hja-i').value;HJ.tasks.push([n,$('hja-d').value,+$('hja-h').value,imp,Math.max(1,imp-1)]);$('hja-n').value='';hjDrawTasks(n);toast(HJ.sorted?'Đã thêm và xếp lại':'Đã thêm vào hàng chờ')};
+ document.querySelectorAll('[data-e]').forEach(r=>r.oninput=()=>{HJ.score[+r.dataset.e]=+r.value;hjDrawScore()});
+ document.querySelectorAll('#hjv button').forEach(b=>b.onclick=()=>{HJ.vote=b.dataset.v;document.querySelectorAll('#hjv button').forEach(x=>x.classList.toggle('on',x===b))});
+ $('hjvs').onclick=()=>{if(!HJ.vote){toast('Anh/chị chọn một ý kiến trước');return}const s=HJ.score,pct=Math.round((s.reduce((a,b)=>a+b,0)/s.length-1)/4*100);const t=`PHIẾU Ý KIẾN: ĐƯA HỆ THỐNG QUẢN TRỊ AI VÀO VẬN HÀNH\nNgười góp ý: ${HJ.aud==='hdqt'?'HĐQT, Ban Giám đốc':'Nhân viên'}\nÝ kiến: ${HJ.vote}\nMức sẵn sàng tự đánh giá: ${pct}%\n${HJ_EL.map((e,i)=>'- '+e[0]+': mức '+s[i]).join('\n')}\nGóp ý: ${$('hjcm').value.trim()||'(không có)'}`;const p=$('hjvt');p.textContent=t;p.hidden=false;$('hjvc').hidden=false};
+ $('hjvc').onclick=async()=>{try{await navigator.clipboard.writeText($('hjvt').textContent);toast('Đã sao chép phiếu')}catch(e){toast('Không sao chép được, anh/chị chọn và sao chép thủ công')}};
+ document.querySelectorAll('#hjqs button').forEach(b=>b.onclick=()=>hjAsk(b.dataset.q));
+ $('hjf').onsubmit=e=>{e.preventDefault();if(HJ.busy){HJ.ac&&HJ.ac.abort();return}const v=$('hjq').value;$('hjq').value='';hjAsk(v)};
+ $('hjq').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('hjf').requestSubmit()}};
+ sampleP.then(s=>{const el=$('hjst');if(el&&!HJ.busy)el.textContent=s?'Đang nối Claude: đội agent trả lời trực tiếp mọi câu hỏi.':'Chế độ xem trước: đội agent trả lời các câu hỏi gợi ý. Mở trên claude.ai để hỏi tự do.'});
+ if(HJ.ans){$('hjroute').textContent='Câu hỏi trước: '+HJ.q;hjDrawAns(HJ.ans)}
+}
+
+/* ===== điều hướng ===== */
+const route=()=>(location.hash||'#tong-quan').slice(1);
+const titles={'tong-quan':'Tổng quan','hanh-trinh':'Hành trình HĐQT','phan-he':'Phân hệ phòng ban','jarvis':'Trợ lý Jarvis','san-pham':'Sản phẩm','agent':'Trung tâm AI-Agent','so-do':'Sơ đồ & nhận diện'};
+let last='';
+function render(keep){
+ let r=route();
+ if(!titles[r]&&!(r.startsWith('pb-')&&by[r.slice(3)]&&r!=='pb-dp'))r='tong-quan';
+ if(r!==last&&!keep)curMod=0;
+ const app=$('app');
+ const draw=()=>{
+  if(r==='tong-quan')app.innerHTML=vHome();
+  else if(r==='phan-he')app.innerHTML=vMods();
+  else if(r==='agent'){app.innerHTML=vAgent();bindAgent()}
+  else if(r==='so-do')app.innerHTML=vMap();
+  else if(r==='san-pham'){app.innerHTML=vProd();bindProd()}
+  else if(r==='hanh-trinh'){app.innerHTML=vJourney();bindJourney()}
+  else if(r==='jarvis'){app.innerHTML=vJarvis();bindJarvis()}
+  else{app.innerHTML=vDept(r.slice(3));bindDept(r.slice(3))}
+  if(r!=='agent'){clearInterval(sim.t);sim.t=null}
+  if(r==='tong-quan')document.querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>{$('ap'+b.dataset.ap).style.opacity=.5;b.textContent='Đã duyệt';b.disabled=true;toast('Đã duyệt, agent sẽ báo các phòng liên quan')});
+  $('ttl').textContent=titles[r]||by[r.slice(3)].n;
+  document.title=(titles[r]||by[r.slice(3)].n)+' · Daechang';
+  document.querySelectorAll('[data-r]').forEach(a=>a.classList.toggle('on',a.dataset.r===r||(a.dataset.r==='phan-he'&&r.startsWith('pb-'))));
+  if(!keep&&r!==last)scrollTo(0,0);
+  last=r;
+ };
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(document.startViewTransition&&!reduce&&r!==last){try{const vt=document.startViewTransition(draw);for(const k of['ready','finished','updateCallbackDone'])vt[k]?.catch(()=>{})}catch(e){draw()}}else draw();
+}
+function nav(h){if(location.hash===h)render(true);else location.hash=h}
+addEventListener('hashchange',()=>render());
+
+/* ===== cử chỉ vuốt ===== */
+let sx=0,sy=0,st=0,tr=false;
+addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||!route().startsWith('pb-'))return;if(e.target.closest('.sub,input,select,dialog'))return;tr=true;sx=e.clientX;sy=e.clientY;st=Date.now()},{passive:true});
+addEventListener('pointerup',e=>{if(!tr)return;tr=false;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-st<700)go(dx<0?1:-1)},{passive:true});
+addEventListener('pointercancel',()=>tr=false);
+
+/* ===== tìm nhanh ===== */
+const pal=$('pal'),q=$('q'),res=$('res');
+const IDX=[...Object.entries(titles).map(([k,v])=>({t:v,s:'Trang',h:'#'+k})),...PR.map((p,j)=>({t:p.n,s:'Sản phẩm',h:'#san-pham',pr:j})),...D.flatMap(d=>[{t:d.n,s:d.a,h:'#pb-'+d.id},...d.m.map((m,j)=>({t:m[0],s:d.n,h:'#pb-'+d.id,m:j}))])];
+let sel=0,hits=[];
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+function search(){const v=norm(q.value.trim());hits=IDX.filter(x=>!v||norm(x.t+' '+x.s).includes(v)).slice(0,12);sel=0;drawRes()}
+function drawRes(){res.innerHTML=hits.length?hits.map((h,i)=>`<li class="${i===sel?'on':''}"><a href="${h.h}" data-i="${i}">${esc(h.t)}<small>${esc(h.s)}</small></a></li>`).join(''):'<li class="note" style="padding:12px">Không tìm thấy.</li>'}
+function pick(i){const h=hits[i];if(!h)return;pal.close();if(h.pr!==undefined)prSel=h.pr;const m=h.m||0;if(location.hash===h.h){curMod=m;render(true)}else{pendingMod=m;location.hash=h.h}}
+let pendingMod=null;
+addEventListener('hashchange',()=>{if(pendingMod!==null){curMod=pendingMod;pendingMod=null;render(true)}});
+function openPal(){q.value='';search();pal.showModal();q.focus()}
+$('open').onclick=openPal;$('tabq').onclick=e=>{e.preventDefault();openPal()};
+q.oninput=search;
+res.onclick=e=>{const a=e.target.closest('a');if(a){e.preventDefault();pick(+a.dataset.i)}};
+q.onkeydown=e=>{if(e.key==='ArrowDown'){sel=Math.min(sel+1,hits.length-1);drawRes();e.preventDefault()}else if(e.key==='ArrowUp'){sel=Math.max(sel-1,0);drawRes();e.preventDefault()}else if(e.key==='Enter'){pick(sel);e.preventDefault()}};
+pal.addEventListener('click',e=>{if(e.target===pal)pal.close()});
+addEventListener('keydown',e=>{
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();pal.open?pal.close():openPal();return}
+ if(pal.open)return;
+ if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+ if(e.key==='/'){e.preventDefault();openPal()}
+ else if(e.key==='ArrowRight')go(1);
+ else if(e.key==='ArrowLeft')go(-1);
+});
+render();
+}
+</script>
+</body>
+</html>

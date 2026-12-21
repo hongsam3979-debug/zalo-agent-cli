@@ -26,7 +26,8 @@
     "prepublishOnly": "npm run lint && npm test",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:daechang": "node scripts/build-daechang-site.mjs"
   },
   "keywords": [
     "zalo",
